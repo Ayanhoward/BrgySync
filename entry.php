@@ -1,0 +1,646 @@
+<?php
+require_once __DIR__ . '/config/db.php';
+
+if (empty($_SESSION['user_id'])) {
+  header('Location: login.php');
+  exit;
+}
+
+if (empty($_SESSION['csrf_token'])) {
+  $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+$adminName = $_SESSION['full_name'] ?? 'BrgySync Admin';
+$csrfToken = $_SESSION['csrf_token'];
+$selectedBarangayId = isset($_GET['barangay_id']) ? (int)$_GET['barangay_id'] : 0;
+
+$barangays = [];
+$resPlaces = $conn->query('SELECT id, name FROM barangays ORDER BY name ASC');
+if ($resPlaces) {
+  while ($row = $resPlaces->fetch_assoc()) {
+    $barangays[] = [
+      'id' => (int)$row['id'],
+      'name' => (string)$row['name'],
+    ];
+  }
+}
+
+if ($selectedBarangayId <= 0 && !empty($barangays)) {
+  $selectedBarangayId = $barangays[0]['id'];
+}
+
+$existingNames = [];
+$resNames = $conn->query('SELECT full_name FROM brgysync_profiles ORDER BY full_name ASC');
+if ($resNames) {
+  while ($row = $resNames->fetch_assoc()) {
+    $existingNames[] = (string)$row['full_name'];
+  }
+}
+?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrgySync Registry — Register & Entry</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
+  <header class="sticky top-0 z-20 bg-[#DCECE2]/95 backdrop-blur border-b border-emerald-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="relative h-11 w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
+          <img
+            src="logo.png"
+            alt="BrgySync Logo"
+            class="h-full w-full object-contain p-0.5"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          />
+          <span class="hidden font-bold tracking-tight text-[#14532D] text-sm">BS</span>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg tracking-tight text-[#14532D]">Registry & Resident Entry</h1>
+          <p class="text-xs text-slate-600">Create barangay folders and record resident profiles</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-3 py-1.5 rounded-lg bg-white/85 border border-emerald-200 text-xs font-medium text-[#14532D]">
+          <?= htmlspecialchars($adminName) ?>
+        </span>
+        <a
+          href="index.php"
+          class="px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition"
+        >
+          Back to Folders
+        </a>
+        <a
+          href="logout.php"
+          class="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
+        >
+          Sign Out
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div id="toastBanner" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-[#14532D]">Register Barangay / Place</h2>
+        <p class="text-xs text-slate-500">Add a single locality folder or paste a numbered list to auto-import immediately.</p>
+      </div>
+      <form id="addPlaceForm" class="flex flex-col sm:flex-row gap-2 max-w-xl">
+        <input
+          type="text"
+          id="newPlaceName"
+          required
+          placeholder="e.g. San Vicente, Poblacion"
+          class="flex-1 min-w-0 rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+        />
+        <button
+          type="submit"
+          class="shrink-0 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer"
+        >
+          + Add
+        </button>
+      </form>
+
+      <form id="bulkPlaceForm" class="space-y-2 pt-3 border-t border-emerald-100 max-w-xl">
+        <div class="flex items-center justify-between gap-2">
+          <label for="bulkPlaceInput" class="block text-xs font-medium text-slate-700">
+            Bulk Paste Barangays (auto-imports on paste)
+          </label>
+          <span id="bulkImportStatus" class="text-[11px] font-medium text-emerald-700"></span>
+        </div>
+        <textarea
+          id="bulkPlaceInput"
+          rows="5"
+          placeholder="Paste 1. Amaga, 2. Bahi... to import automatically"
+          class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+        ></textarea>
+        <button
+          type="submit"
+          class="rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer"
+        >
+          Import All Barangays
+        </button>
+      </form>
+    </section>
+
+    <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-[#14532D]">Resident Profiling Entry</h2>
+        <p class="text-xs text-slate-500">Normalized names and first/last name signatures are checked globally to prevent duplicate entries.</p>
+      </div>
+
+      <form id="profileForm" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label for="barangaySelect" class="block text-xs font-medium text-slate-700 mb-1">Barangay / Folder</label>
+          <select
+            id="barangaySelect"
+            name="barangay_id"
+            required
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          ></select>
+        </div>
+
+        <div>
+          <label for="designationSelect" class="block text-xs font-medium text-slate-700 mb-1">Designation</label>
+          <select
+            id="designationSelect"
+            name="designation"
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          >
+            <option value="Member">Member</option>
+            <option value="Leader">Leader</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="fullNameInput" class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+          <input
+            type="text"
+            id="fullNameInput"
+            name="full_name"
+            required
+            autocomplete="off"
+            placeholder="Last Name, First Name Middle Name"
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          />
+          <div id="nameHistoryBox" class="hidden mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"></div>
+        </div>
+
+        <div>
+          <label for="sexSelect" class="block text-xs font-medium text-slate-700 mb-1">Sex</label>
+          <select
+            id="sexSelect"
+            name="sex"
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          >
+            <option value="">Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="birthDateInput" class="block text-xs font-medium text-slate-700 mb-1">Birth Date</label>
+          <input
+            type="date"
+            id="birthDateInput"
+            name="birth_date"
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          />
+        </div>
+
+        <div>
+          <label for="purokInput" class="block text-xs font-medium text-slate-700 mb-1">Purok</label>
+          <input
+            type="text"
+            id="purokInput"
+            name="purok"
+            placeholder="Purok 3"
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          />
+        </div>
+
+        <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
+          <button
+            type="button"
+            id="clearFormBtn"
+            class="rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-slate-700 text-sm font-semibold px-4 py-2 transition cursor-pointer"
+          >
+            Clear
+          </button>
+          <button
+            type="submit"
+            class="rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-5 py-2 transition cursor-pointer shadow-sm"
+          >
+            Save Profile
+          </button>
+        </div>
+
+        <div id="nearDuplicateWrap" class="hidden sm:col-span-2 lg:col-span-3">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 cursor-pointer">
+            <input type="checkbox" id="allowNearDuplicateCheckbox" class="rounded border-amber-400 text-[#166534] focus:ring-[#166534]" />
+            <span>Confirm this is a different person with the same first and last name (allows saving near-duplicate).</span>
+          </label>
+        </div>
+      </form>
+    </section>
+
+    <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-[#14532D]">Bulk Paste or Upload Resident Rows</h2>
+          <p class="text-xs text-slate-500">Upload a .xlsx, .csv, or .tsv file (3-column Full Name, Barangay, Gender or standard columns), or paste tab/comma-separated rows.</p>
+        </div>
+        <span id="bulkRowsStatus" class="text-xs font-medium text-emerald-700"></span>
+      </div>
+
+      <form id="bulkProfilesForm" class="space-y-3" enctype="multipart/form-data">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg bg-[#F7FCF8] border border-emerald-200 p-3">
+          <div class="flex-1">
+            <label for="bulkProfilesFile" class="block text-xs font-semibold text-[#14532D] mb-1">
+              Upload Spreadsheet (.xlsx, .csv, .tsv)
+            </label>
+            <input
+              type="file"
+              id="bulkProfilesFile"
+              name="import_file"
+              accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              class="block w-full text-xs text-slate-700 file:mr-3 file:rounded-lg file:border file:border-emerald-300 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#14532D] hover:file:bg-emerald-50 cursor-pointer"
+            />
+          </div>
+          <button
+            type="button"
+            id="uploadFileBtn"
+            class="shrink-0 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-semibold text-[#14532D] px-4 py-2 transition cursor-pointer"
+          >
+            Upload File
+          </button>
+        </div>
+
+        <textarea
+          id="bulkProfilesInput"
+          rows="7"
+          placeholder="Full Name	Barangay	Gender
+Dela Cruz, Marco Antonio	Amaga	Male"
+          class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+        ></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#166534]" />
+            <span>Allow near-duplicates (same first & last name)</span>
+          </label>
+          <button
+            type="submit"
+            class="rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer"
+          >
+            Import Pasted Rows
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const CSRF_TOKEN = <?= json_encode($csrfToken, JSON_UNESCAPED_SLASHES) ?>;
+    let places = <?= json_encode($barangays, JSON_UNESCAPED_SLASHES) ?>;
+    let selectedPlaceId = <?= json_encode($selectedBarangayId) ?>;
+    const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
+
+    function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+    function normalizeName(v) {
+      return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function tokenizeName(v) {
+      return String(v || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(Boolean);
+    }
+
+    function nameSignature(v) {
+      const tokens = tokenizeName(v);
+      if (!tokens.length) return '';
+      if (tokens.length === 1) return tokens[0];
+      return `${tokens[0]}|${tokens[tokens.length - 1]}`;
+    }
+
+    function showToast(message, isError = false) {
+      const banner = document.getElementById('toastBanner');
+      banner.className = `rounded-xl border px-4 py-3 text-sm font-medium ${
+        isError
+          ? 'bg-rose-50 border-rose-200 text-rose-700'
+          : 'bg-emerald-50 border-emerald-200 text-[#14532D]'
+      }`;
+      banner.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function renderSelect() {
+      const select = document.getElementById('barangaySelect');
+      select.innerHTML = places
+        .map((p) => `<option value="${p.id}" ${Number(p.id) === Number(selectedPlaceId) ? 'selected' : ''}>${escapeHtml(p.name)}</option>`)
+        .join('');
+    }
+
+    const fullNameInput = document.getElementById('fullNameInput');
+    const nameHistoryBox = document.getElementById('nameHistoryBox');
+    const nearDuplicateWrap = document.getElementById('nearDuplicateWrap');
+    const allowNearDuplicateCheckbox = document.getElementById('allowNearDuplicateCheckbox');
+
+    function updateNameHistory() {
+      const raw = fullNameInput.value.trim();
+      const q = raw.toLowerCase();
+      if (q.length < 2) {
+        nameHistoryBox.classList.add('hidden');
+        nameHistoryBox.innerHTML = '';
+        nearDuplicateWrap.classList.add('hidden');
+        allowNearDuplicateCheckbox.checked = false;
+        return;
+      }
+
+      const queryTokens = tokenizeName(q);
+      const sig = nameSignature(q);
+      const matches = EXISTING_NAMES.filter((n) => {
+        const lower = n.toLowerCase();
+        if (lower.includes(q)) return true;
+        if (sig && nameSignature(n) === sig) return true;
+        const nameTokens = tokenizeName(lower);
+        return queryTokens.length > 0 && queryTokens.every((t) => nameTokens.some((nt) => nt.startsWith(t)));
+      }).slice(0, 5);
+
+      const exactMatch = EXISTING_NAMES.some((n) => normalizeName(n) === normalizeName(q));
+      const nearMatch = !exactMatch && Boolean(sig) && EXISTING_NAMES.some((n) => nameSignature(n) === sig);
+
+      if (nearMatch) {
+        nearDuplicateWrap.classList.remove('hidden');
+      } else {
+        nearDuplicateWrap.classList.add('hidden');
+        allowNearDuplicateCheckbox.checked = false;
+      }
+
+      if (!matches.length) {
+        nameHistoryBox.className = 'mt-1.5 rounded-lg border border-emerald-200 bg-[#F4FBF6] px-3 py-1.5 text-[11px] text-slate-600';
+        nameHistoryBox.textContent = `No history match yet (${EXISTING_NAMES.length} saved names in registry).`;
+        nameHistoryBox.classList.remove('hidden');
+        return;
+      }
+
+      const heading = exactMatch
+        ? 'Exact duplicate already exists:'
+        : nearMatch
+          ? 'Possible duplicate (same first & last name):'
+          : 'Name history matches:';
+
+      nameHistoryBox.className = 'mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900';
+      nameHistoryBox.innerHTML = `
+        <p class="font-semibold">${heading}</p>
+        <ul class="mt-1 list-disc pl-4 space-y-0.5">
+          ${matches.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}
+        </ul>
+      `;
+      nameHistoryBox.classList.remove('hidden');
+    }
+
+    fullNameInput.addEventListener('input', updateNameHistory);
+
+    async function apiRequest(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, csrf_token: CSRF_TOKEN }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        const err = new Error(data.error || 'Request failed.');
+        err.code = data.code || '';
+        throw err;
+      }
+      return data;
+    }
+
+    document.getElementById('addPlaceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newPlaceName');
+      const name = input.value.trim();
+      if (!name) return;
+      try {
+        const data = await apiRequest('api/add_barangay.php', { name });
+        const created = data.barangay || { id: data.id, name };
+        places.push(created);
+        places.sort((a, b) => a.name.localeCompare(b.name));
+        selectedPlaceId = Number(created.id);
+        input.value = '';
+        renderSelect();
+        showToast(`Folder "${created.name}" registered.`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    const bulkPlaceForm = document.getElementById('bulkPlaceForm');
+    const bulkPlaceInput = document.getElementById('bulkPlaceInput');
+    const bulkImportStatus = document.getElementById('bulkImportStatus');
+    let isBulkImporting = false;
+    let bulkTimer = null;
+
+    async function runBulkBarangayImport(rawList) {
+      const cleaned = String(rawList || '').trim();
+      if (!cleaned || isBulkImporting) return;
+
+      isBulkImporting = true;
+      bulkImportStatus.textContent = 'Importing...';
+
+      try {
+        const data = await apiRequest('api/bulk_add_barangays.php', { raw_list: cleaned });
+        const added = Array.isArray(data.added) ? data.added : [];
+        const skipped = Array.isArray(data.skipped) ? data.skipped : [];
+
+        added.forEach((item) => {
+          if (!places.some((p) => Number(p.id) === Number(item.id))) {
+            places.push(item);
+          }
+        });
+        places.sort((a, b) => a.name.localeCompare(b.name));
+        if (added.length > 0) {
+          selectedPlaceId = Number(added[0].id);
+        }
+
+        bulkPlaceInput.value = '';
+        renderSelect();
+        bulkImportStatus.textContent = `Added ${added.length}, skipped ${skipped.length}`;
+        showToast(`Imported ${added.length} barangay(s)${skipped.length ? `, skipped ${skipped.length} existing` : ''}.`);
+      } catch (err) {
+        bulkImportStatus.textContent = 'Import failed';
+        showToast(err.message, true);
+      } finally {
+        isBulkImporting = false;
+      }
+    }
+
+    bulkPlaceInput.addEventListener('paste', (e) => {
+      const pastedText = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      clearTimeout(bulkTimer);
+      bulkTimer = setTimeout(() => {
+        runBulkBarangayImport(pastedText || bulkPlaceInput.value);
+      }, 120);
+    });
+
+    bulkPlaceForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearTimeout(bulkTimer);
+      await runBulkBarangayImport(bulkPlaceInput.value);
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        barangay_id: Number(document.getElementById('barangaySelect').value),
+        designation: document.getElementById('designationSelect').value,
+        full_name: fullNameInput.value.trim(),
+        sex: document.getElementById('sexSelect').value,
+        birth_date: document.getElementById('birthDateInput').value,
+        purok: document.getElementById('purokInput').value.trim(),
+        allow_near_duplicate: allowNearDuplicateCheckbox.checked,
+      };
+      try {
+        await apiRequest('api/save_profile.php', payload);
+        if (!EXISTING_NAMES.some((n) => normalizeName(n) === normalizeName(payload.full_name))) {
+          EXISTING_NAMES.push(payload.full_name);
+          EXISTING_NAMES.sort((a, b) => a.localeCompare(b));
+        }
+        selectedPlaceId = Number(payload.barangay_id);
+        document.getElementById('profileForm').reset();
+        nameHistoryBox.classList.add('hidden');
+        nameHistoryBox.innerHTML = '';
+        nearDuplicateWrap.classList.add('hidden');
+        allowNearDuplicateCheckbox.checked = false;
+        renderSelect();
+        showToast('Resident profile saved. Click "Back to Folders" to view it.');
+      } catch (err) {
+        if (err.code === 'NEAR_DUPLICATE') {
+          nearDuplicateWrap.classList.remove('hidden');
+        }
+        showToast(err.message, true);
+      }
+    });
+
+    document.getElementById('clearFormBtn').addEventListener('click', () => {
+      document.getElementById('profileForm').reset();
+      nameHistoryBox.classList.add('hidden');
+      nameHistoryBox.innerHTML = '';
+      nearDuplicateWrap.classList.add('hidden');
+      allowNearDuplicateCheckbox.checked = false;
+      renderSelect();
+    });
+
+    const bulkProfilesForm = document.getElementById('bulkProfilesForm');
+    const bulkProfilesInput = document.getElementById('bulkProfilesInput');
+    const bulkProfilesFile = document.getElementById('bulkProfilesFile');
+    const uploadFileBtn = document.getElementById('uploadFileBtn');
+    const bulkRowsStatus = document.getElementById('bulkRowsStatus');
+    const bulkAllowNearDup = document.getElementById('bulkAllowNearDup');
+    let isImportingRows = false;
+    let rowsPasteTimer = null;
+
+    function applyImportResult(data) {
+      const imported = Array.isArray(data.imported) ? data.imported : [];
+      imported.forEach((row) => {
+        if (!EXISTING_NAMES.some((n) => normalizeName(n) === normalizeName(row.full_name))) {
+          EXISTING_NAMES.push(row.full_name);
+        }
+      });
+      EXISTING_NAMES.sort((a, b) => a.localeCompare(b));
+
+      const errors = Array.isArray(data.errors) ? data.errors : [];
+      const errCount = errors.length;
+      const sampleErr = errors.slice(0, 2).join(' | ');
+      bulkRowsStatus.textContent = `Imported ${data.imported_count ?? 0}, skipped ${data.skipped_count ?? 0}${errCount ? `, errors ${errCount}` : ''}`;
+      showToast(
+        `Imported ${data.imported_count ?? 0} resident(s), skipped ${data.skipped_count ?? 0}${errCount ? `, ${errCount} error(s)` : ''}${sampleErr ? ` — ${sampleErr}` : ''}.`,
+        errCount > 0 && (data.imported_count ?? 0) === 0
+      );
+    }
+
+    async function runBulkProfilesImport(rawRows) {
+      const text = String(rawRows || '').trim();
+      if (!text || isImportingRows) return;
+
+      isImportingRows = true;
+      bulkRowsStatus.textContent = 'Importing rows...';
+
+      try {
+        const data = await apiRequest('api/bulk_import_profiles.php', {
+          raw_rows: text,
+          allow_near_duplicate: bulkAllowNearDup.checked,
+        });
+        bulkProfilesInput.value = '';
+        applyImportResult(data);
+      } catch (err) {
+        bulkRowsStatus.textContent = 'Import failed';
+        showToast(err.message, true);
+      } finally {
+        isImportingRows = false;
+      }
+    }
+
+    async function runBulkProfilesFileUpload() {
+      const file = bulkProfilesFile.files && bulkProfilesFile.files[0];
+      if (!file || isImportingRows) return;
+
+      isImportingRows = true;
+      bulkRowsStatus.textContent = 'Uploading file...';
+
+      try {
+        const formData = new FormData();
+        formData.append('import_file', file);
+        formData.append('csrf_token', CSRF_TOKEN);
+        formData.append('allow_near_duplicate', bulkAllowNearDup.checked ? '1' : '0');
+
+        const res = await fetch('api/bulk_import_profiles.php', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || 'File import failed.');
+        }
+
+        bulkProfilesFile.value = '';
+        applyImportResult(data);
+      } catch (err) {
+        bulkRowsStatus.textContent = 'Upload failed';
+        showToast(err.message, true);
+      } finally {
+        isImportingRows = false;
+      }
+    }
+
+    uploadFileBtn.addEventListener('click', runBulkProfilesFileUpload);
+    bulkProfilesFile.addEventListener('change', runBulkProfilesFileUpload);
+
+    bulkProfilesInput.addEventListener('paste', (e) => {
+      const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      clearTimeout(rowsPasteTimer);
+      rowsPasteTimer = setTimeout(() => {
+        runBulkProfilesImport(pasted || bulkProfilesInput.value);
+      }, 150);
+    });
+
+    bulkProfilesForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearTimeout(rowsPasteTimer);
+      if (bulkProfilesFile.files && bulkProfilesFile.files.length > 0 && !bulkProfilesInput.value.trim()) {
+        await runBulkProfilesFileUpload();
+      } else {
+        await runBulkProfilesImport(bulkProfilesInput.value);
+      }
+    });
+
+    renderSelect();
+  </script>
+</body>
+</html>

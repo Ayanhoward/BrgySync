@@ -1,0 +1,96 @@
+<?php
+require_once __DIR__ . '/../config/db.php';
+require_api_auth();
+header('Content-Type: application/json');
+
+$input = json_decode(file_get_contents('php://input'), true) ?? [];
+$barangayId  = (int)($input['barangay_id'] ?? 0);
+$role        = ($input['role'] ?? 'member') === 'leader' ? 'leader' : 'member';
+$fullName    = trim(preg_replace('/\s+/', ' ', $input['full_name'] ?? ''));
+$sex         = trim($input['sex'] ?? '');
+$birthDate   = trim($input['birth_date'] ?? '');
+$birthDate   = $birthDate !== '' ? $birthDate : null;
+$purok       = trim($input['purok'] ?? '');
+$householdNo = trim($input['household_no'] ?? '');
+$contactNo   = trim($input['contact_no'] ?? '');
+
+if ($barangayId <= 0 || $fullName === '') {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'alert' => 'Barangay and full name are required.']);
+    exit;
+}
+
+$normName = normalize_name($fullName);
+
+$dupStmt = $conn->prepare(
+    'SELECT bp.full_name, bp.role, b.name AS barangay_name
+     FROM brgysync_profiles bp
+     JOIN barangays b ON b.id = bp.barangay_id
+     WHERE bp.norm_name = ? LIMIT 1'
+);
+$dupStmt->bind_param('s', $normName);
+$dupStmt->execute();
+$dup = $dupStmt->get_result()->fetch_assoc();
+
+if ($dup) {
+    http_response_code(409);
+    echo json_encode([
+        'ok' => false,
+        'alert' => "Duplicate blocked: \"{$dup['full_name']}\" is already recorded as {$dup['role']} in {$dup['barangay_name']}."
+    ]);
+    exit;
+}
+
+if ($role === 'leader') {
+    $lStmt = $conn->prepare('SELECT id FROM brgysync_profiles WHERE barangay_id = ? AND role = "leader" LIMIT 1');
+    $lStmt->bind_param('i', $barangayId);
+    $lStmt->execute();
+    if ($lStmt->get_result()->num_rows > 0) {
+        http_response_code(409);
+        echo json_encode(['ok' => false, 'alert' => 'This barangay already has a leader.']);
+        exit;
+    }
+} else {
+    $cStmt = $conn->prepare('SELECT COUNT(*) AS cnt FROM brgysync_profiles WHERE barangay_id = ? AND role = "member"');
+    $cStmt->bind_param('i', $barangayId);
+    $cStmt->execute();
+    $cnt = (int)$cStmt->get_result()->fetch_assoc()['cnt'];
+    if ($cnt >= 15) {
+        http_response_code(409);
+        echo json_encode(['ok' => false, 'alert' => 'Maximum of 15 members reached for this barangay.']);
+        exit;
+    }
+}
+
+$encodedBy = $_SESSION['email'] ?? 'admin@brgysync.local';
+$ins = $conn->prepare(
+    'INSERT INTO brgysync_profiles
+        (barangay_id, role, full_name, norm_name, sex, birth_date, purok, household_no, contact_no, encoded_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+);
+$ins->bind_param(
+    'isssssssss',
+    $barangayId,
+    $role,
+    $fullName,
+    $normName,
+    $sex,
+    $birthDate,
+    $purok,
+    $householdNo,
+    $contactNo,
+    $encodedBy
+);
+
+if (!$ins->execute()) {
+    if ($conn->errno === 1062) {
+        http_response_code(409);
+        echo json_encode(['ok' => false, 'alert' => "Duplicate blocked: \"{$fullName}\" already exists."]);
+        exit;
+    }
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'alert' => 'Failed to save profile.']);
+    exit;
+}
+
+echo json_encode(['ok' => true, 'message' => "Saved \"{$fullName}\" as {$role}."]);
