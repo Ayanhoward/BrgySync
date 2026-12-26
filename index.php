@@ -18,6 +18,8 @@ if (!in_array($page, ['home', 'barangays', 'about'], true)) {
   $page = 'home';
 }
 
+$requestedFolderId = isset($_GET['folder']) ? (int)$_GET['folder'] : 0;
+
 $barangays = [];
 $resPlaces = $conn->query('SELECT id, name FROM barangays ORDER BY name ASC');
 if ($resPlaces) {
@@ -61,10 +63,19 @@ if ($resProfiles) {
 }
 
 $activeId = $barangays[0]['id'] ?? 0;
-foreach ($barangays as $b) {
-  if (strcasecmp($b['name'], 'Amaga') === 0) {
-    $activeId = $b['id'];
-    break;
+if ($requestedFolderId > 0) {
+  foreach ($barangays as $b) {
+    if ($b['id'] === $requestedFolderId) {
+      $activeId = $b['id'];
+      break;
+    }
+  }
+} else {
+  foreach ($barangays as $b) {
+    if (strcasecmp($b['name'], 'Amaga') === 0) {
+      $activeId = $b['id'];
+      break;
+    }
   }
 }
 
@@ -92,6 +103,10 @@ function navClass(bool $active): string {
     }
     #searchDropdown, #previewFolderList {
       -webkit-overflow-scrolling: touch;
+    }
+    #activeFolderCard {
+      touch-action: pan-y;
+      user-select: none;
     }
     @media print {
       .no-print { display: none !important; }
@@ -198,10 +213,46 @@ function navClass(bool $active): string {
           <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
           <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per leader</p>
         </div>
-        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Folder</p>
-          <p id="kpiActiveName" class="mt-1 sm:mt-1.5 text-xl sm:text-2xl font-bold text-[#14532D] truncate">—</p>
-          <p id="kpiActiveCap" class="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 / 15 members</p>
+        <div
+          id="activeFolderCard"
+          tabindex="0"
+          aria-label="Active Folder — swipe or use arrows to browse barangays"
+          class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+        >
+          <div class="flex items-center justify-between gap-1.5">
+            <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Folder</p>
+            <div class="flex items-center gap-1">
+              <span id="kpiActiveIndex" class="text-[10px] font-semibold text-slate-400 tabular-nums mr-0.5">0/0</span>
+              <button
+                type="button"
+                id="prevFolderBtn"
+                aria-label="Previous barangay"
+                class="h-6 w-6 rounded-md border border-emerald-200 bg-[#F7FCF8] hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                id="nextFolderBtn"
+                aria-label="Next barangay"
+                class="h-6 w-6 rounded-md border border-emerald-200 bg-[#F7FCF8] hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
+              >
+                ›
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-1">
+            <p id="kpiActiveName" class="text-xl sm:text-2xl font-bold text-[#14532D] truncate">—</p>
+            <p id="kpiActiveCap" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 / 15 members</p>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
+            <span id="kpiActiveLeader" class="text-slate-600 truncate">Leader: Unassigned</span>
+            <a id="kpiActiveLink" href="index.php?page=barangays" class="shrink-0 font-semibold text-[#166534] hover:underline">
+              Open →
+            </a>
+          </div>
         </div>
       </section>
     <?php elseif ($page === 'about'): ?>
@@ -414,37 +465,117 @@ function navClass(bool $active): string {
     const MIN_MEMBERS = 10;
     const MAX_MEMBERS = 15;
     const HISTORY_KEY = 'brgysync_search_history_v1';
+    const ACTIVE_FOLDER_KEY = 'brgysync_active_folder_id_v1';
+
+    let initialActiveId = <?= json_encode((int)$activeId) ?>;
+    const requestedFolderId = <?= json_encode($requestedFolderId) ?>;
+    if (requestedFolderId <= 0) {
+      try {
+        const savedId = Number(localStorage.getItem(ACTIVE_FOLDER_KEY) || 0);
+        if (savedId > 0) initialActiveId = savedId;
+      } catch {}
+    }
 
     let state = {
       places: <?= json_encode($barangays, JSON_UNESCAPED_SLASHES) ?>,
       profiles: <?= json_encode($profiles, JSON_UNESCAPED_SLASHES) ?>,
-      activePlaceId: <?= json_encode((int)$activeId) ?>,
+      activePlaceId: initialActiveId,
       highlightedProfileId: null,
       expandAll: false,
     };
+
+    function persistActiveFolder() {
+      try {
+        localStorage.setItem(ACTIVE_FOLDER_KEY, String(state.activePlaceId || ''));
+      } catch {}
+    }
+
+    function stepActiveFolder(delta) {
+      if (!state.places.length) return;
+      const currentIdx = Math.max(0, state.places.findIndex((p) => Number(p.id) === Number(state.activePlaceId)));
+      const nextIdx = (currentIdx + delta + state.places.length) % state.places.length;
+      state.activePlaceId = Number(state.places[nextIdx].id);
+      persistActiveFolder();
+      updateKpis();
+    }
 
     function updateKpis() {
       const kpiPlaces = document.getElementById('kpiPlaces');
       if (!kpiPlaces) return;
       const totalLeaders = state.profiles.filter((p) => (p.designation || '').toLowerCase() === 'leader').length;
       const totalMembersOnly = state.profiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader').length;
-      const activePlace = state.places.find((p) => Number(p.id) === Number(state.activePlaceId)) || state.places[0] || null;
-      const activeMemberCount = activePlace
-        ? state.profiles.filter((p) => Number(p.barangay_id) === Number(activePlace.id) && (p.designation || '').toLowerCase() !== 'leader').length
-        : 0;
+      const activeIdx = state.places.findIndex((p) => Number(p.id) === Number(state.activePlaceId));
+      const safeIdx = activeIdx >= 0 ? activeIdx : 0;
+      const activePlace = state.places[safeIdx] || null;
+      if (activePlace) state.activePlaceId = Number(activePlace.id);
+
+      const placeProfiles = activePlace
+        ? state.profiles.filter((p) => Number(p.barangay_id) === Number(activePlace.id))
+        : [];
+      const activeLeader = placeProfiles.find((p) => (p.designation || '').toLowerCase() === 'leader');
+      const activeMemberCount = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader').length;
 
       kpiPlaces.textContent = String(state.places.length);
       document.getElementById('kpiLeaders').textContent = String(totalLeaders);
       document.getElementById('kpiMembers').textContent = String(totalMembersOnly);
       document.getElementById('kpiActiveName').textContent = activePlace ? activePlace.name : '—';
       document.getElementById('kpiActiveCap').textContent = `${activeMemberCount} / ${MAX_MEMBERS} members`;
+      document.getElementById('kpiActiveIndex').textContent = state.places.length
+        ? `${safeIdx + 1}/${state.places.length}`
+        : '0/0';
+      document.getElementById('kpiActiveLeader').textContent = `Leader: ${activeLeader ? activeLeader.full_name : 'Unassigned'}`;
+      document.getElementById('kpiActiveLink').href = activePlace
+        ? `index.php?page=barangays&folder=${activePlace.id}`
+        : 'index.php?page=barangays';
     }
 
     if (CURRENT_PAGE === 'home') {
       updateKpis();
+
+      document.getElementById('prevFolderBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepActiveFolder(-1);
+      });
+      document.getElementById('nextFolderBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepActiveFolder(1);
+      });
+
+      const activeCard = document.getElementById('activeFolderCard');
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let swipePointerId = null;
+
+      activeCard?.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, a')) return;
+        swipeStartX = e.clientX;
+        swipeStartY = e.clientY;
+        swipePointerId = e.pointerId;
+      });
+
+      activeCard?.addEventListener('pointerup', (e) => {
+        if (swipePointerId !== e.pointerId) return;
+        const dx = e.clientX - swipeStartX;
+        const dy = e.clientY - swipeStartY;
+        swipePointerId = null;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+          stepActiveFolder(dx < 0 ? 1 : -1);
+        }
+      });
+
+      activeCard?.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepActiveFolder(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepActiveFolder(1);
+        }
+      });
     }
 
     if (CURRENT_PAGE === 'barangays') {
+      persistActiveFolder();
       const placeMapById = new Map(state.places.map((p) => [Number(p.id), p.name]));
       const searchInput = document.getElementById('folderSearch');
       const searchDropdown = document.getElementById('searchDropdown');
@@ -625,6 +756,7 @@ function navClass(bool $active): string {
             const fullName = btn.getAttribute('data-select-name') || '';
             saveSearchHistory(fullName);
             state.activePlaceId = barangayId;
+            persistActiveFolder();
             state.highlightedProfileId = profileId;
             state.expandAll = false;
             document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
@@ -733,6 +865,7 @@ function navClass(bool $active): string {
       openFullFolderBtn.addEventListener('click', () => {
         if (previewPlaceId === null) return;
         state.activePlaceId = Number(previewPlaceId);
+        persistActiveFolder();
         state.expandAll = false;
         document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
         closeFolderPreview();
