@@ -104,7 +104,7 @@ function navClass(bool $active): string {
     #searchDropdown, #previewFolderList {
       -webkit-overflow-scrolling: touch;
     }
-    #activeFolderCard {
+    #activeFolderCard, #kpiCarouselViewport {
       touch-action: pan-y;
       user-select: none;
     }
@@ -197,22 +197,81 @@ function navClass(bool $active): string {
         </div>
       </section>
 
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registered Places</p>
-          <p id="kpiPlaces" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
-          <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Active barangay folders</p>
+      <section class="grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+        <div class="lg:col-span-3 rounded-2xl bg-white/60 border border-emerald-200/80 p-2.5 sm:p-3 shadow-sm space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span id="kpiSlideLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              Registry Overview · Synced with Active Folder
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                id="kpiPrevBtn"
+                aria-label="Slide metrics left"
+                class="h-6 w-6 rounded-md border border-emerald-200 bg-white hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                id="kpiNextBtn"
+                aria-label="Slide metrics right"
+                class="h-6 w-6 rounded-md border border-emerald-200 bg-white hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
+              >
+                ›
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="kpiCarouselViewport"
+            tabindex="0"
+            class="overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+          >
+            <div
+              id="kpiCarouselTrack"
+              class="flex transition-transform duration-300 ease-out will-change-transform"
+              data-slide="0"
+            >
+              <div class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                  <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registered Places</p>
+                  <p id="kpiPlaces" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Active barangay folders</p>
+                </div>
+                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                  <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned Leaders</p>
+                  <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
+                </div>
+                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                  <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Members</p>
+                  <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per leader</p>
+                </div>
+              </div>
+
+              <div class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                  <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Folder Members</p>
+                  <p id="kpiFolderMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiFolderPlaceSub" class="mt-1 text-[11px] sm:text-xs text-slate-500 truncate">Active barangay</p>
+                </div>
+                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                  <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Folder Leader</p>
+                  <p id="kpiFolderLeader" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">Unassigned</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
+                </div>
+                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                  <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Quota Status</p>
+                  <p id="kpiFolderQuota" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">—</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Target: 10–15 members</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned Leaders</p>
-          <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
-          <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
-        </div>
-        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Members</p>
-          <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
-          <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per leader</p>
-        </div>
+
         <div
           id="activeFolderCard"
           tabindex="0"
@@ -484,6 +543,23 @@ function navClass(bool $active): string {
       expandAll: false,
     };
 
+    let kpiSlide = 0;
+
+    function setKpiSlide(next) {
+      const kpiTrack = document.getElementById('kpiCarouselTrack');
+      const kpiSlideLabel = document.getElementById('kpiSlideLabel');
+      const totalSlides = kpiTrack ? kpiTrack.children.length : 1;
+      if (!kpiTrack || totalSlides <= 1) return;
+      kpiSlide = (next + totalSlides) % totalSlides;
+      kpiTrack.style.transform = `translateX(-${kpiSlide * 100}%)`;
+      kpiTrack.dataset.slide = String(kpiSlide);
+      if (kpiSlideLabel) {
+        kpiSlideLabel.textContent = kpiSlide === 0
+          ? 'Registry Overview · Synced with Active Folder'
+          : 'Folder Breakdown · Synced with Active Folder';
+      }
+    }
+
     function persistActiveFolder() {
       try {
         localStorage.setItem(ACTIVE_FOLDER_KEY, String(state.activePlaceId || ''));
@@ -496,6 +572,7 @@ function navClass(bool $active): string {
       const nextIdx = (currentIdx + delta + state.places.length) % state.places.length;
       state.activePlaceId = Number(state.places[nextIdx].id);
       persistActiveFolder();
+      setKpiSlide(kpiSlide + (delta >= 0 ? 1 : -1));
       updateKpis();
     }
 
@@ -527,6 +604,22 @@ function navClass(bool $active): string {
       document.getElementById('kpiActiveLink').href = activePlace
         ? `index.php?page=barangays&folder=${activePlace.id}`
         : 'index.php?page=barangays';
+
+      const folderMembersEl = document.getElementById('kpiFolderMembers');
+      const folderPlaceSubEl = document.getElementById('kpiFolderPlaceSub');
+      const folderLeaderEl = document.getElementById('kpiFolderLeader');
+      const folderQuotaEl = document.getElementById('kpiFolderQuota');
+
+      if (folderMembersEl) folderMembersEl.textContent = String(activeMemberCount);
+      if (folderPlaceSubEl) folderPlaceSubEl.textContent = activePlace ? `${activePlace.name} folder` : 'Active barangay';
+      if (folderLeaderEl) folderLeaderEl.textContent = activeLeader ? activeLeader.full_name : 'Unassigned';
+      if (folderQuotaEl) {
+        folderQuotaEl.textContent = activeMemberCount < MIN_MEMBERS
+          ? `Need ${MIN_MEMBERS - activeMemberCount}`
+          : activeMemberCount >= MAX_MEMBERS
+            ? 'Full (15/15)'
+            : 'Quota Met';
+      }
     }
 
     if (CURRENT_PAGE === 'home') {
@@ -570,6 +663,41 @@ function navClass(bool $active): string {
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
           stepActiveFolder(1);
+        }
+      });
+
+      document.getElementById('kpiPrevBtn')?.addEventListener('click', () => setKpiSlide(kpiSlide - 1));
+      document.getElementById('kpiNextBtn')?.addEventListener('click', () => setKpiSlide(kpiSlide + 1));
+
+      const kpiViewport = document.getElementById('kpiCarouselViewport');
+      let kpiStartX = 0;
+      let kpiStartY = 0;
+      let kpiPointerId = null;
+
+      kpiViewport?.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, a')) return;
+        kpiStartX = e.clientX;
+        kpiStartY = e.clientY;
+        kpiPointerId = e.pointerId;
+      });
+
+      kpiViewport?.addEventListener('pointerup', (e) => {
+        if (kpiPointerId !== e.pointerId) return;
+        const dx = e.clientX - kpiStartX;
+        const dy = e.clientY - kpiStartY;
+        kpiPointerId = null;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+          setKpiSlide(dx < 0 ? kpiSlide + 1 : kpiSlide - 1);
+        }
+      });
+
+      kpiViewport?.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          setKpiSlide(kpiSlide - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          setKpiSlide(kpiSlide + 1);
         }
       });
     }
