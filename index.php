@@ -204,21 +204,6 @@ function navClass(bool $active): string {
           <p id="kpiActiveCap" class="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 / 15 members</p>
         </div>
       </section>
-
-      <section class="grid sm:grid-cols-3 gap-3 sm:gap-4">
-        <a href="index.php?page=barangays" class="rounded-2xl bg-white border border-emerald-200/80 hover:border-[#166534] p-4 shadow-sm transition space-y-1">
-          <h3 class="text-sm font-bold text-[#14532D]">Barangay Folders & Search</h3>
-          <p class="text-xs text-slate-600">Browse all barangay cards, search residents live, preview records, and edit or remove profiles.</p>
-        </a>
-        <a href="entry.php" class="rounded-2xl bg-white border border-emerald-200/80 hover:border-[#166534] p-4 shadow-sm transition space-y-1">
-          <h3 class="text-sm font-bold text-[#14532D]">Register & Bulk Import</h3>
-          <p class="text-xs text-slate-600">Add new barangay folders, encode residents one by one, or upload `.xlsx`, `.csv`, and `.tsv` lists.</p>
-        </a>
-        <a href="index.php?page=about" class="rounded-2xl bg-white border border-emerald-200/80 hover:border-[#166534] p-4 shadow-sm transition space-y-1">
-          <h3 class="text-sm font-bold text-[#14532D]">About This System</h3>
-          <p class="text-xs text-slate-600">Learn how BrgySync enforces unique resident locks, leader/member quotas, and data exports.</p>
-        </a>
-      </section>
     <?php elseif ($page === 'about'): ?>
       <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 shadow-sm space-y-5">
         <div>
