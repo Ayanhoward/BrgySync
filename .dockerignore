@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+.env
+.env.*
+config/db.php
+*.sql
+*.sqlite
+*.csv
+*.xlsx
+*.xls
+uploads/
+tests/
+node_modules/
+vendor/
+.DS_Store
+Thumbs.db

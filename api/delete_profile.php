@@ -4,11 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/db.php';
 header('Content-Type: application/json; charset=utf-8');
 
-if (empty($_SESSION['user_id'])) {
-    http_response_code(401);
-    echo json_encode(['ok' => false, 'error' => 'Unauthorized session.']);
-    exit;
-}
+require_api_auth();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -22,7 +18,7 @@ if (!is_array($data)) {
     $data = $_POST;
 }
 
-$csrf = (string)($data['csrf_token'] ?? '');
+$csrf = (string)($data['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
 if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csrf)) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'Invalid CSRF token.']);
@@ -38,15 +34,17 @@ if ($id <= 0) {
 
 $stmt = $conn->prepare('DELETE FROM brgysync_profiles WHERE id = ? LIMIT 1');
 if (!$stmt) {
+    error_log('Delete profile prepare failed: ' . $conn->error);
     http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Database prepare failed: ' . $conn->error]);
+    echo json_encode(['ok' => false, 'error' => 'Database prepare failed.']);
     exit;
 }
 
 $stmt->bind_param('i', $id);
 if (!$stmt->execute()) {
+    error_log('Delete profile execute failed: ' . $stmt->error);
     http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Delete failed: ' . $conn->error]);
+    echo json_encode(['ok' => false, 'error' => 'Delete failed.']);
     exit;
 }
 

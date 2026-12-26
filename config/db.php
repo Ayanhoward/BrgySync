@@ -1,20 +1,41 @@
 <?php
 declare(strict_types=1);
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
+if (is_file(__DIR__ . '/security.php')) {
+    require_once __DIR__ . '/security.php';
+} elseif (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-$host = '127.0.0.1';
-$user = 'root';
-$pass = '';
-$db   = 'brgysync';
+$host  = getenv('DB_HOST') ?: '127.0.0.1';
+$port  = (int)(getenv('DB_PORT') ?: 3306);
+$user  = getenv('DB_USER') ?: 'root';
+$pass  = getenv('DB_PASS') ?: '';
+$db    = getenv('DB_NAME') ?: 'brgysync';
+$sslCa = getenv('DB_SSL_CA') ?: '';
 
-$conn = new mysqli($host, $user, $pass, $db);
-if ($conn->connect_error) {
+mysqli_report(MYSQLI_REPORT_OFF);
+
+$conn = mysqli_init();
+if (!$conn) {
     http_response_code(500);
-    die('Database connection failed.');
+    exit('Database connection failed.');
 }
+
+$conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 10);
+
+$flags = 0;
+if ($sslCa !== '' && is_file($sslCa)) {
+    $conn->ssl_set(null, null, $sslCa, null, null);
+    $flags = MYSQLI_CLIENT_SSL;
+}
+
+if (!$conn->real_connect($host, $user, $pass, $db, $port, null, $flags)) {
+    error_log('BrgySync DB connection error: ' . $conn->connect_error);
+    http_response_code(500);
+    exit('Database connection failed.');
+}
+
 $conn->set_charset('utf8mb4');
 
 function require_auth(): void {
