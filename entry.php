@@ -36,6 +36,9 @@ if ($resNames) {
     $existingNames[] = (string)$row['full_name'];
   }
 }
+
+$navIdle = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/80 hover:bg-white border border-emerald-200 text-[#14532D]';
+$navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166534] text-white shadow-sm';
 ?>
 <!doctype html>
 <html lang="en">
@@ -76,12 +79,6 @@ if ($resNames) {
           <?= htmlspecialchars($adminName) ?>
         </span>
         <a
-          href="index.php"
-          class="px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition"
-        >
-          Back to Folders
-        </a>
-        <a
           href="logout.php"
           class="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
         >
@@ -89,6 +86,13 @@ if ($resNames) {
         </a>
       </div>
     </div>
+
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+      <a href="index.php?page=home" class="<?= $navIdle ?>">Home</a>
+      <a href="index.php?page=barangays" class="<?= $navIdle ?>">Barangays</a>
+      <a href="entry.php" class="<?= $navActive ?>">Register</a>
+      <a href="index.php?page=about" class="<?= $navIdle ?>">About</a>
+    </nav>
   </header>
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -301,13 +305,13 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
 
     function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function normalizeName(v) {
       return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -519,7 +523,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         nearDuplicateWrap.classList.add('hidden');
         allowNearDuplicateCheckbox.checked = false;
         renderSelect();
-        showToast('Resident profile saved. Click "Back to Folders" to view it.');
+        showToast('Resident profile saved. Click "Barangays" to view it.');
       } catch (err) {
         if (err.code === 'NEAR_DUPLICATE') {
           nearDuplicateWrap.classList.remove('hidden');

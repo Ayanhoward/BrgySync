@@ -13,6 +13,11 @@ if (empty($_SESSION['csrf_token'])) {
 $adminName = $_SESSION['full_name'] ?? 'BrgySync Admin';
 $csrfToken = $_SESSION['csrf_token'];
 
+$page = $_GET['page'] ?? 'home';
+if (!in_array($page, ['home', 'barangays', 'about'], true)) {
+  $page = 'home';
+}
+
 $barangays = [];
 $resPlaces = $conn->query('SELECT id, name FROM barangays ORDER BY name ASC');
 if ($resPlaces) {
@@ -62,13 +67,19 @@ foreach ($barangays as $b) {
     break;
   }
 }
+
+function navClass(bool $active): string {
+  return $active
+    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166534] text-white shadow-sm'
+    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/80 hover:bg-white border border-emerald-200 text-[#14532D]';
+}
 ?>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BrgySync Registry — Folders</title>
+  <title>BrgySync Registry — <?= ucfirst($page) ?></title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -117,26 +128,22 @@ foreach ($barangays as $b) {
           <span class="inline-block h-2 w-2 rounded-full bg-emerald-600 mr-1.5"></span>
           <?= htmlspecialchars($adminName) ?>
         </span>
-        <a
-          href="entry.php"
-          class="min-h-[38px] inline-flex items-center px-3 sm:px-3.5 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold transition shadow-sm"
-        >
-          + Registry & Entry
-        </a>
-        <button
-          type="button"
-          id="exportCsvBtn"
-          class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition cursor-pointer"
-        >
-          Export CSV
-        </button>
-        <button
-          type="button"
-          onclick="window.print()"
-          class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition cursor-pointer"
-        >
-          Print Roster
-        </button>
+        <?php if ($page === 'barangays'): ?>
+          <button
+            type="button"
+            id="exportCsvBtn"
+            class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition cursor-pointer"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition cursor-pointer"
+          >
+            Print Roster
+          </button>
+        <?php endif; ?>
         <a
           href="logout.php"
           class="min-h-[38px] inline-flex items-center px-3 sm:px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
@@ -145,211 +152,279 @@ foreach ($barangays as $b) {
         </a>
       </div>
     </div>
+
+    <nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+      <a href="index.php?page=home" class="<?= navClass($page === 'home') ?>">Home</a>
+      <a href="index.php?page=barangays" class="<?= navClass($page === 'barangays') ?>">Barangays</a>
+      <a href="entry.php" class="<?= navClass(false) ?>">Register</a>
+      <a href="index.php?page=about" class="<?= navClass($page === 'about') ?>">About</a>
+    </nav>
   </header>
 
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
     <div id="toastBanner" class="no-print hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
 
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-        <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registered Places</p>
-        <p id="kpiPlaces" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
-        <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Active barangay folders</p>
-      </div>
-      <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-        <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned Leaders</p>
-        <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
-        <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
-      </div>
-      <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-        <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Members</p>
-        <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
-        <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per leader</p>
-      </div>
-      <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
-        <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Folder</p>
-        <p id="kpiActiveName" class="mt-1 sm:mt-1.5 text-xl sm:text-2xl font-bold text-[#14532D] truncate">—</p>
-        <p id="kpiActiveCap" class="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 / 15 members</p>
-      </div>
-    </section>
+    <?php if ($page === 'home'): ?>
+      <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-2xl">
+          <h2 class="text-xl sm:text-2xl font-bold text-[#14532D]">Welcome to BrgySync</h2>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Manage multi-barangay resident records for the Municipality of Barobo with global duplicate prevention, leader caps, and fast folder browsing.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <a href="index.php?page=barangays" class="px-4 py-2.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold transition shadow-sm">
+            Open Barangay Folders
+          </a>
+          <a href="entry.php" class="px-4 py-2.5 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-[#14532D] text-xs font-semibold transition">
+            + Register Resident
+          </a>
+        </div>
+      </section>
 
-    <section class="rounded-2xl bg-white border border-emerald-200/80 p-4 sm:p-5 shadow-sm space-y-4 sm:space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registered Places</p>
+          <p id="kpiPlaces" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+          <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Active barangay folders</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned Leaders</p>
+          <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+          <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Members</p>
+          <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+          <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per leader</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Folder</p>
+          <p id="kpiActiveName" class="mt-1 sm:mt-1.5 text-xl sm:text-2xl font-bold text-[#14532D] truncate">—</p>
+          <p id="kpiActiveCap" class="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 / 15 members</p>
+        </div>
+      </section>
+
+      <section class="grid sm:grid-cols-3 gap-3 sm:gap-4">
+        <a href="index.php?page=barangays" class="rounded-2xl bg-white border border-emerald-200/80 hover:border-[#166534] p-4 shadow-sm transition space-y-1">
+          <h3 class="text-sm font-bold text-[#14532D]">Barangay Folders & Search</h3>
+          <p class="text-xs text-slate-600">Browse all barangay cards, search residents live, preview records, and edit or remove profiles.</p>
+        </a>
+        <a href="entry.php" class="rounded-2xl bg-white border border-emerald-200/80 hover:border-[#166534] p-4 shadow-sm transition space-y-1">
+          <h3 class="text-sm font-bold text-[#14532D]">Register & Bulk Import</h3>
+          <p class="text-xs text-slate-600">Add new barangay folders, encode residents one by one, or upload `.xlsx`, `.csv`, and `.tsv` lists.</p>
+        </a>
+        <a href="index.php?page=about" class="rounded-2xl bg-white border border-emerald-200/80 hover:border-[#166534] p-4 shadow-sm transition space-y-1">
+          <h3 class="text-sm font-bold text-[#14532D]">About This System</h3>
+          <p class="text-xs text-slate-600">Learn how BrgySync enforces unique resident locks, leader/member quotas, and data exports.</p>
+        </a>
+      </section>
+    <?php elseif ($page === 'about'): ?>
+      <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 shadow-sm space-y-5">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-[#14532D]">Barangay Folders</h2>
-          <p id="searchStatusText" class="text-xs text-slate-500">Click any barangay card to preview its records or jump straight to its full folder.</p>
+          <h2 class="text-xl font-bold text-[#14532D]">About BrgySync</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            BrgySync is a multi-barangay resident profiling and folder management system built for the Municipality of Barobo.
+          </p>
         </div>
-        <div class="no-print flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
-          <div id="searchBoxWrap" class="relative w-full sm:w-72 md:w-80">
-            <input
-              id="folderSearch"
-              type="text"
-              autocomplete="off"
-              placeholder="Search name, purok, designation..."
-              class="w-full min-h-[42px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
-            />
-            <div
-              id="searchDropdown"
-              class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-0 mt-1.5 z-40 rounded-xl bg-white border border-emerald-200 shadow-xl max-h-[60vh] sm:max-h-80 overflow-y-auto"
-            ></div>
-          </div>
-          <button
-            type="button"
-            id="toggleAllFoldersBtn"
-            class="min-h-[42px] rounded-lg border border-emerald-300 bg-[#F4FBF6] hover:bg-[#DCECE2] px-3 py-2 text-xs font-semibold text-[#14532D] transition cursor-pointer"
-          >
-            Expand All Folders
-          </button>
-        </div>
-      </div>
 
-      <div id="foldersGrid" class="no-print grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"></div>
-      <div id="folderDetailsContainer" class="space-y-4 scroll-mt-24"></div>
-    </section>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
+            <h3 class="text-sm font-bold text-[#14532D]">Unique Lock Protection</h3>
+            <p class="text-xs text-slate-600">Normalized names and first/last name signatures are checked globally across all barangays to block duplicate resident records.</p>
+          </div>
+          <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
+            <h3 class="text-sm font-bold text-[#14532D]">Leader & Member Quotas</h3>
+            <p class="text-xs text-slate-600">Each barangay folder tracks 1 assigned leader and a target quota of 10 minimum to 15 maximum members.</p>
+          </div>
+          <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
+            <h3 class="text-sm font-bold text-[#14532D]">Fast Search & Exports</h3>
+            <p class="text-xs text-slate-600">Filter residents instantly by name, purok, or designation, edit inline via modal, print rosters, or export clean CSV files.</p>
+          </div>
+        </div>
+      </section>
+    <?php else: ?>
+      <section class="rounded-2xl bg-white border border-emerald-200/80 p-4 sm:p-5 shadow-sm space-y-4 sm:space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#14532D]">Barangay Folders</h2>
+            <p id="searchStatusText" class="text-xs text-slate-500">Click any barangay card to preview its records or jump straight to its full folder.</p>
+          </div>
+          <div class="no-print flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
+            <div id="searchBoxWrap" class="relative w-full sm:w-72 md:w-80">
+              <input
+                id="folderSearch"
+                type="text"
+                autocomplete="off"
+                placeholder="Search name, purok, designation..."
+                class="w-full min-h-[42px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+              />
+              <div
+                id="searchDropdown"
+                class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-0 mt-1.5 z-40 rounded-xl bg-white border border-emerald-200 shadow-xl max-h-[60vh] sm:max-h-80 overflow-y-auto"
+              ></div>
+            </div>
+            <button
+              type="button"
+              id="toggleAllFoldersBtn"
+              class="min-h-[42px] rounded-lg border border-emerald-300 bg-[#F4FBF6] hover:bg-[#DCECE2] px-3 py-2 text-xs font-semibold text-[#14532D] transition cursor-pointer"
+            >
+              Expand All Folders
+            </button>
+          </div>
+        </div>
+
+        <div id="foldersGrid" class="no-print grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"></div>
+        <div id="folderDetailsContainer" class="space-y-4 scroll-mt-24"></div>
+      </section>
+    <?php endif; ?>
   </main>
 
-  <div id="folderPreviewModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
-    <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
-        <div class="min-w-0 pr-2">
-          <h3 id="previewFolderTitle" class="text-sm font-bold text-[#14532D] truncate">Folder Preview</h3>
-          <p id="previewFolderMeta" class="text-[11px] text-slate-600 truncate">0 / 15 members</p>
+  <?php if ($page === 'barangays'): ?>
+    <div id="folderPreviewModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
+      <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
+          <div class="min-w-0 pr-2">
+            <h3 id="previewFolderTitle" class="text-sm font-bold text-[#14532D] truncate">Folder Preview</h3>
+            <p id="previewFolderMeta" class="text-[11px] text-slate-600 truncate">0 / 15 members</p>
+          </div>
+          <button
+            type="button"
+            id="closePreviewModal"
+            class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer shrink-0"
+          >
+            ×
+          </button>
         </div>
-        <button
-          type="button"
-          id="closePreviewModal"
-          class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer shrink-0"
-        >
-          ×
-        </button>
-      </div>
 
-      <div id="previewFolderList" class="p-4 space-y-2 max-h-60 overflow-y-auto text-sm"></div>
+        <div id="previewFolderList" class="p-4 space-y-2 max-h-60 overflow-y-auto text-sm"></div>
 
-      <div class="flex items-center justify-between gap-2 px-4 py-3 bg-[#F4FBF6] border-t border-emerald-100">
-        <a
-          id="previewAddResidentLink"
-          href="entry.php"
-          class="text-xs font-semibold text-[#166534] hover:underline"
-        >
-          + Add Resident
-        </a>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            id="cancelPreviewBtn"
-            class="min-h-[36px] px-3 py-1.5 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer"
+        <div class="flex items-center justify-between gap-2 px-4 py-3 bg-[#F4FBF6] border-t border-emerald-100">
+          <a
+            id="previewAddResidentLink"
+            href="entry.php"
+            class="text-xs font-semibold text-[#166534] hover:underline"
           >
-            Close
-          </button>
-          <button
-            type="button"
-            id="openFullFolderBtn"
-            class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer"
-          >
-            View Full Folder
-          </button>
+            + Add Resident
+          </a>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="cancelPreviewBtn"
+              class="min-h-[36px] px-3 py-1.5 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              id="openFullFolderBtn"
+              class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer"
+            >
+              View Full Folder
+            </button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div id="editProfileModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
-    <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
-        <h3 class="text-sm font-bold text-[#14532D]">Edit Resident</h3>
-        <button
-          type="button"
-          id="closeEditModal"
-          class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer shrink-0"
-        >
-          ×
-        </button>
-      </div>
-
-      <form id="editProfileForm" class="p-4 space-y-3 text-sm">
-        <input type="hidden" id="edit_id" name="id" />
-
-        <div>
-          <label for="edit_full_name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-          <input
-            type="text"
-            id="edit_full_name"
-            name="full_name"
-            required
-            class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
-          />
+    <div id="editProfileModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
+      <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
+          <h3 class="text-sm font-bold text-[#14532D]">Edit Resident</h3>
+          <button
+            type="button"
+            id="closeEditModal"
+            class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer shrink-0"
+          >
+            ×
+          </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="edit_designation" class="block text-xs font-semibold text-slate-700 mb-1">Designation</label>
-            <select
-              id="edit_designation"
-              name="designation"
-              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
-            >
-              <option value="Member">Member</option>
-              <option value="Leader">Leader</option>
-            </select>
-          </div>
-          <div>
-            <label for="edit_sex" class="block text-xs font-semibold text-slate-700 mb-1">Sex</label>
-            <select
-              id="edit_sex"
-              name="sex"
-              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
-            >
-              <option value="">—</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-            </select>
-          </div>
-        </div>
+        <form id="editProfileForm" class="p-4 space-y-3 text-sm">
+          <input type="hidden" id="edit_id" name="id" />
 
-        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="edit_birth_date" class="block text-xs font-semibold text-slate-700 mb-1">Birth Date</label>
-            <input
-              type="date"
-              id="edit_birth_date"
-              name="birth_date"
-              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
-            />
-          </div>
-          <div>
-            <label for="edit_purok" class="block text-xs font-semibold text-slate-700 mb-1">Purok</label>
+            <label for="edit_full_name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
             <input
               type="text"
-              id="edit_purok"
-              name="purok"
-              placeholder="e.g. Purok - 1"
+              id="edit_full_name"
+              name="full_name"
+              required
               class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
             />
           </div>
-        </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button
-            type="button"
-            id="cancelEditBtn"
-            class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            id="saveEditBtn"
-            class="min-h-[38px] px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer"
-          >
-            Save Changes
-          </button>
-        </div>
-      </form>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="edit_designation" class="block text-xs font-semibold text-slate-700 mb-1">Designation</label>
+              <select
+                id="edit_designation"
+                name="designation"
+                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+              >
+                <option value="Member">Member</option>
+                <option value="Leader">Leader</option>
+              </select>
+            </div>
+            <div>
+              <label for="edit_sex" class="block text-xs font-semibold text-slate-700 mb-1">Sex</label>
+              <select
+                id="edit_sex"
+                name="sex"
+                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+              >
+                <option value="">—</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="edit_birth_date" class="block text-xs font-semibold text-slate-700 mb-1">Birth Date</label>
+              <input
+                type="date"
+                id="edit_birth_date"
+                name="birth_date"
+                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+              />
+            </div>
+            <div>
+              <label for="edit_purok" class="block text-xs font-semibold text-slate-700 mb-1">Purok</label>
+              <input
+                type="text"
+                id="edit_purok"
+                name="purok"
+                placeholder="e.g. Purok - 1"
+                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+              />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              id="cancelEditBtn"
+              class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="saveEditBtn"
+              class="min-h-[38px] px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer"
+            >
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
-  </div>
+  <?php endif; ?>
 
   <script>
+    const CURRENT_PAGE = <?= json_encode($page, JSON_UNESCAPED_SLASHES) ?>;
     const CSRF_TOKEN = <?= json_encode($csrfToken, JSON_UNESCAPED_SLASHES) ?>;
     const MIN_MEMBERS = 10;
     const MAX_MEMBERS = 15;
@@ -363,440 +438,9 @@ foreach ($barangays as $b) {
       expandAll: false,
     };
 
-    const placeMapById = new Map(state.places.map((p) => [Number(p.id), p.name]));
-    const searchInput = document.getElementById('folderSearch');
-    const searchDropdown = document.getElementById('searchDropdown');
-    const searchBoxWrap = document.getElementById('searchBoxWrap');
-
-    const previewModal = document.getElementById('folderPreviewModal');
-    const previewTitle = document.getElementById('previewFolderTitle');
-    const previewMeta = document.getElementById('previewFolderMeta');
-    const previewList = document.getElementById('previewFolderList');
-    const previewAddLink = document.getElementById('previewAddResidentLink');
-    const openFullFolderBtn = document.getElementById('openFullFolderBtn');
-    let previewPlaceId = null;
-
-    const editModal = document.getElementById('editProfileModal');
-    const editForm = document.getElementById('editProfileForm');
-
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '\u0026amp;')
-        .replace(/</g, '\u0026lt;')
-        .replace(/>/g, '\u0026gt;')
-        .replace(/"/g, '\u0026quot;')
-        .replace(/'/g, '\u0026#39;');
-    }
-
-    function normalizeText(value) {
-      return String(value ?? '')
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function getSearchTokens() {
-      return normalizeText(searchInput.value).split(' ').filter(Boolean);
-    }
-
-    function matchesTokens(haystack, tokens) {
-      if (!tokens.length) return true;
-      const normHay = normalizeText(haystack);
-      return tokens.every((tok) => normHay.includes(tok));
-    }
-
-    function loadSearchHistory() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-        return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveSearchHistory(item) {
-      const label = String(item || '').trim();
-      if (!label) return;
-      const next = [label, ...loadSearchHistory().filter((x) => x.toLowerCase() !== label.toLowerCase())].slice(0, 8);
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-      } catch {}
-    }
-
-    function clearSearchHistory() {
-      try {
-        localStorage.removeItem(HISTORY_KEY);
-      } catch {}
-      renderSearchDropdown();
-    }
-
-    function getMatchingProfiles(tokens) {
-      if (!tokens.length) return [];
-      return state.profiles.filter((p) => {
-        const brgyName = placeMapById.get(Number(p.barangay_id)) || '';
-        const hay = [
-          p.full_name,
-          brgyName,
-          p.designation,
-          p.purok,
-          p.sex,
-        ].join(' ');
-        return matchesTokens(hay, tokens);
-      });
-    }
-
-    function positionMobileDropdown() {
-      if (window.innerWidth >= 640) {
-        searchDropdown.style.top = '';
-        return;
-      }
-      const rect = searchInput.getBoundingClientRect();
-      searchDropdown.style.top = `${Math.round(rect.bottom + 6)}px`;
-    }
-
-    function renderSearchDropdown() {
-      const tokens = getSearchTokens();
-      const history = loadSearchHistory();
-
-      if (!tokens.length) {
-        if (!history.length) {
-          searchDropdown.classList.add('hidden');
-          searchDropdown.innerHTML = '';
-          return;
-        }
-        searchDropdown.innerHTML = `
-          <div class="flex items-center justify-between px-3 py-2 border-b border-emerald-100 bg-[#F7FCF8]">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recent Searches</span>
-            <button type="button" id="clearHistoryBtn" class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">
-              Clear
-            </button>
-          </div>
-          <div class="divide-y divide-emerald-50">
-            ${history.map((term) => `
-              <button
-                type="button"
-                data-history-term="${escapeHtml(term)}"
-                class="w-full text-left px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-[#F4FBF6] flex items-center justify-between cursor-pointer"
-              >
-                <span class="truncate">${escapeHtml(term)}</span>
-                <span class="text-[10px] text-slate-400">History</span>
-              </button>
-            `).join('')}
-          </div>
-        `;
-        positionMobileDropdown();
-        searchDropdown.classList.remove('hidden');
-        document.getElementById('clearHistoryBtn')?.addEventListener('click', (e) => {
-          e.stopPropagation();
-          clearSearchHistory();
-        });
-        searchDropdown.querySelectorAll('[data-history-term]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            searchInput.value = btn.getAttribute('data-history-term') || '';
-            renderSearchDropdown();
-          });
-        });
-        return;
-      }
-
-      const matches = getMatchingProfiles(tokens).slice(0, 12);
-      if (!matches.length) {
-        searchDropdown.innerHTML = `<div class="px-3 py-3 text-xs text-slate-500">No matching resident names found.</div>`;
-        positionMobileDropdown();
-        searchDropdown.classList.remove('hidden');
-        return;
-      }
-
-      searchDropdown.innerHTML = `
-        <div class="px-3 py-1.5 border-b border-emerald-100 bg-[#F7FCF8] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Matching Residents (${matches.length})
-        </div>
-        <div class="divide-y divide-emerald-50">
-          ${matches.map((p) => {
-            const brgyName = placeMapById.get(Number(p.barangay_id)) || 'Folder';
-            return `
-              <button
-                type="button"
-                data-select-profile-id="${p.id}"
-                data-select-barangay-id="${p.barangay_id}"
-                data-select-name="${escapeHtml(p.full_name)}"
-                class="w-full text-left px-3 py-2.5 hover:bg-[#F4FBF6] flex items-center justify-between gap-2 cursor-pointer"
-              >
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(p.full_name)}</p>
-                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(brgyName)} · ${escapeHtml(p.designation || 'Member')}${p.purok ? ` · ${escapeHtml(p.purok)}` : ''}</p>
-                </div>
-                <span class="shrink-0 text-[11px] font-semibold text-[#166534]">Open</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      `;
-      positionMobileDropdown();
-      searchDropdown.classList.remove('hidden');
-
-      searchDropdown.querySelectorAll('[data-select-profile-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const profileId = Number(btn.getAttribute('data-select-profile-id'));
-          const barangayId = Number(btn.getAttribute('data-select-barangay-id'));
-          const fullName = btn.getAttribute('data-select-name') || '';
-          saveSearchHistory(fullName);
-          state.activePlaceId = barangayId;
-          state.highlightedProfileId = profileId;
-          state.expandAll = false;
-          document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
-          searchDropdown.classList.add('hidden');
-          renderAll();
-
-          requestAnimationFrame(() => {
-            const targetEl = document.querySelector(`[data-profile-row-id="${profileId}"]:not(.hidden)`)
-              || document.querySelector(`[data-profile-row-id="${profileId}"]`);
-            if (targetEl) {
-              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-          });
-        });
-      });
-    }
-
-    function showToast(message, isError = false) {
-      const banner = document.getElementById('toastBanner');
-      banner.className = `no-print rounded-xl border px-4 py-3 text-sm font-medium ${
-        isError
-          ? 'bg-rose-50 border-rose-200 text-rose-700'
-          : 'bg-emerald-50 border-emerald-200 text-[#14532D]'
-      }`;
-      banner.textContent = message;
-      banner.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => banner.classList.add('hidden'), 4000);
-    }
-
-    function openFolderPreview(placeId) {
-      const targetId = Number(placeId);
-      const place = state.places.find((p) => Number(p.id) === targetId);
-      if (!place) return;
-
-      previewPlaceId = targetId;
-      const members = state.profiles.filter((r) => Number(r.barangay_id) === targetId);
-      const leader = members.find((r) => (r.designation || '').toLowerCase() === 'leader');
-      const membersOnly = members.filter((r) => (r.designation || '').toLowerCase() !== 'leader');
-
-      const statusText = membersOnly.length < MIN_MEMBERS
-        ? `Need ${MIN_MEMBERS - membersOnly.length} more (min ${MIN_MEMBERS})`
-        : membersOnly.length >= MAX_MEMBERS
-          ? `Max reached (${MAX_MEMBERS}/${MAX_MEMBERS})`
-          : `Meets min (${MIN_MEMBERS}–${MAX_MEMBERS})`;
-
-      previewTitle.textContent = `${place.name} Folder`;
-      previewMeta.textContent = `${membersOnly.length} / ${MAX_MEMBERS} members • ${statusText} • Leader: ${leader ? leader.full_name : 'Unassigned'}`;
-      previewAddLink.href = `entry.php?barangay_id=${targetId}`;
-
-      if (!members.length) {
-        previewList.innerHTML = `<p class="text-xs text-slate-500 italic py-2">No residents recorded in this folder yet.</p>`;
-      } else {
-        const shown = members.slice(0, 5);
-        const remaining = members.length - shown.length;
-        previewList.innerHTML = shown
-          .map((m) => `
-            <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-[#F7FCF8] px-3 py-2">
-              <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(m.full_name)}</span>
-              <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                (m.designation || '').toLowerCase() === 'leader'
-                  ? 'bg-emerald-100 text-[#14532D]'
-                  : 'bg-slate-100 text-slate-600'
-              }">${escapeHtml(m.designation || 'Member')}</span>
-            </div>
-          `)
-          .join('') + (remaining > 0 ? `<p class="text-[11px] text-slate-500 pt-1">+ ${remaining} more resident(s) in full folder</p>` : '');
-      }
-
-      previewModal.classList.remove('hidden');
-    }
-
-    function closeFolderPreview() {
-      previewModal.classList.add('hidden');
-    }
-
-    function openEditProfileModal(profileId) {
-      const profile = state.profiles.find((p) => Number(p.id) === Number(profileId));
-      if (!profile) return;
-
-      document.getElementById('edit_id').value = String(profile.id);
-      document.getElementById('edit_full_name').value = profile.full_name || '';
-      document.getElementById('edit_designation').value = profile.designation || 'Member';
-      document.getElementById('edit_sex').value = profile.sex || '';
-      document.getElementById('edit_birth_date').value = profile.birth_date || '';
-      document.getElementById('edit_purok').value = profile.purok || '';
-      editModal.classList.remove('hidden');
-    }
-
-    function closeEditProfileModal() {
-      editModal.classList.add('hidden');
-    }
-
-    document.getElementById('closePreviewModal').addEventListener('click', closeFolderPreview);
-    document.getElementById('cancelPreviewBtn').addEventListener('click', closeFolderPreview);
-    previewModal.addEventListener('click', (e) => {
-      if (e.target === previewModal) closeFolderPreview();
-    });
-
-    document.getElementById('closeEditModal').addEventListener('click', closeEditProfileModal);
-    document.getElementById('cancelEditBtn').addEventListener('click', closeEditProfileModal);
-    editModal.addEventListener('click', (e) => {
-      if (e.target === editModal) closeEditProfileModal();
-    });
-
-    openFullFolderBtn.addEventListener('click', () => {
-      if (previewPlaceId === null) return;
-      state.activePlaceId = Number(previewPlaceId);
-      state.expandAll = false;
-      document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
-      closeFolderPreview();
-      renderAll();
-
-      const fullSection = document.getElementById('folderDetailsContainer');
-      if (fullSection) {
-        fullSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-
-    function renderFolderTableHtml(place) {
-      const allInPlace = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
-      const leader = allInPlace.find((p) => (p.designation || '').toLowerCase() === 'leader');
-      const membersOnly = allInPlace.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
-
-      const capLabel = membersOnly.length < MIN_MEMBERS
-        ? `need ${MIN_MEMBERS - membersOnly.length} for min ${MIN_MEMBERS}`
-        : membersOnly.length >= MAX_MEMBERS
-          ? 'MAX'
-          : `Min ${MIN_MEMBERS} met`;
-
-      const rowsHtml = allInPlace.length
-        ? allInPlace
-            .map((p) => {
-              const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
-              return `
-                <tr data-profile-row-id="${p.id}" class="${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'hover:bg-[#F4FBF6]/80'}">
-                  <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(p.full_name)}</td>
-                  <td class="px-4 py-3">
-                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      (p.designation || '').toLowerCase() === 'leader'
-                        ? 'bg-emerald-100 text-[#14532D]'
-                        : 'bg-slate-100 text-slate-700'
-                    }">${escapeHtml(p.designation || 'Member')}</span>
-                  </td>
-                  <td class="px-4 py-3 text-slate-600">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
-                  <td class="px-4 py-3 text-slate-700">${escapeHtml(p.purok || '—')}</td>
-                  <td class="no-print px-4 py-3 text-right">
-                    <div class="inline-flex items-center gap-3">
-                      <button
-                        type="button"
-                        data-edit-id="${escapeHtml(p.id)}"
-                        class="text-xs font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        data-delete-id="${escapeHtml(p.id)}"
-                        class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              `;
-            })
-            .join('')
-        : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No resident records in this folder yet.</td></tr>`;
-
-      const mobileCardsHtml = allInPlace.length
-        ? allInPlace
-            .map((p) => {
-              const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
-              return `
-                <div data-profile-row-id="${p.id}" class="p-3.5 space-y-2 ${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'bg-white'}">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <p class="font-semibold text-sm text-slate-900 break-words">${escapeHtml(p.full_name)}</p>
-                      <p class="text-xs text-slate-500">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</p>
-                    </div>
-                    <span class="shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      (p.designation || '').toLowerCase() === 'leader'
-                        ? 'bg-emerald-100 text-[#14532D]'
-                        : 'bg-slate-100 text-slate-700'
-                    }">${escapeHtml(p.designation || 'Member')}</span>
-                  </div>
-                  <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
-                    <span>Purok: <strong class="text-slate-800">${escapeHtml(p.purok || '—')}</strong></span>
-                    <div class="no-print inline-flex items-center gap-3">
-                      <button
-                        type="button"
-                        data-edit-id="${escapeHtml(p.id)}"
-                        class="font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        data-delete-id="${escapeHtml(p.id)}"
-                        class="font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')
-        : `<p class="p-4 text-center text-xs text-slate-500">No resident records in this folder yet.</p>`;
-
-      return `
-        <div class="rounded-xl border border-emerald-200 overflow-hidden bg-white">
-          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[#DCECE2]/70 border-b border-emerald-200">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="h-3 w-3 rounded-sm bg-[#166534]"></span>
-              <h3 class="font-bold text-sm sm:text-base text-[#14532D]">${escapeHtml(place.name)} Folder</h3>
-              <span class="text-xs text-slate-600 tabular-nums">(${membersOnly.length} / ${MAX_MEMBERS} members · ${capLabel})</span>
-            </div>
-            <div class="flex items-center gap-3 flex-wrap">
-              <span class="text-xs font-medium text-[#166534]">
-                Leader: ${escapeHtml(leader ? leader.full_name : 'Unassigned')}
-              </span>
-              <a
-                href="entry.php?barangay_id=${place.id}"
-                class="no-print text-xs font-semibold text-[#14532D] underline hover:text-[#166534]"
-              >
-                + Add Resident
-              </a>
-            </div>
-          </div>
-
-          <div class="md:hidden divide-y divide-emerald-100">${mobileCardsHtml}</div>
-
-          <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-[#F4FBF6] text-[11px] uppercase tracking-wider text-slate-600 border-b border-emerald-100">
-                <tr>
-                  <th class="px-4 py-3">Full Name</th>
-                  <th class="px-4 py-3">Designation</th>
-                  <th class="px-4 py-3">Sex / Birth Date</th>
-                  <th class="px-4 py-3">Purok</th>
-                  <th class="no-print px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-emerald-50">${rowsHtml}</tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderAll() {
+    function updateKpis() {
+      const kpiPlaces = document.getElementById('kpiPlaces');
+      if (!kpiPlaces) return;
       const totalLeaders = state.profiles.filter((p) => (p.designation || '').toLowerCase() === 'leader').length;
       const totalMembersOnly = state.profiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader').length;
       const activePlace = state.places.find((p) => Number(p.id) === Number(state.activePlaceId)) || state.places[0] || null;
@@ -804,211 +448,654 @@ foreach ($barangays as $b) {
         ? state.profiles.filter((p) => Number(p.barangay_id) === Number(activePlace.id) && (p.designation || '').toLowerCase() !== 'leader').length
         : 0;
 
-      document.getElementById('kpiPlaces').textContent = String(state.places.length);
+      kpiPlaces.textContent = String(state.places.length);
       document.getElementById('kpiLeaders').textContent = String(totalLeaders);
       document.getElementById('kpiMembers').textContent = String(totalMembersOnly);
       document.getElementById('kpiActiveName').textContent = activePlace ? activePlace.name : '—';
       document.getElementById('kpiActiveCap').textContent = `${activeMemberCount} / ${MAX_MEMBERS} members`;
+    }
 
-      const grid = document.getElementById('foldersGrid');
-      grid.innerHTML = state.places
-        .map((place) => {
-          const placeProfiles = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
-          const leader = placeProfiles.find((p) => (p.designation || '').toLowerCase() === 'leader');
-          const membersOnly = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
-          const memberCount = membersOnly.length;
-          const isActive = activePlace && Number(place.id) === Number(activePlace.id);
-          const pct = Math.min(100, Math.round((memberCount / MAX_MEMBERS) * 100));
-          const isBelowMin = memberCount < MIN_MEMBERS;
-          const isFull = memberCount >= MAX_MEMBERS;
-          const badgeClass = isFull
-            ? 'bg-emerald-100 border-emerald-400 text-[#14532D]'
-            : isBelowMin
-              ? 'bg-amber-50 border-amber-300 text-amber-800'
-              : 'bg-white border-emerald-200 text-[#14532D]';
-          const barClass = isFull ? 'bg-[#166534]' : isBelowMin ? 'bg-amber-500' : 'bg-[#15803D]';
+    if (CURRENT_PAGE === 'home') {
+      updateKpis();
+    }
 
-          return `
-            <button
-              type="button"
-              data-folder-id="${place.id}"
-              class="text-left rounded-xl border p-3.5 sm:p-4 transition cursor-pointer ${
-                isActive && !state.expandAll
-                  ? 'bg-[#E9F5EE] border-[#166534] ring-2 ring-emerald-600/20'
-                  : 'bg-[#F7FCF8] border-emerald-200 hover:bg-[#F0FAF4]'
-              }"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-2 font-bold text-[#14532D] truncate">
-                  <span class="h-3 w-5 rounded-t-sm bg-[#166534] shrink-0"></span>
-                  <span class="truncate">${escapeHtml(place.name)}</span>
-                </span>
-                <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums shrink-0 ${badgeClass}">
-                  ${memberCount}/${MAX_MEMBERS}
-                </span>
-              </div>
-              <div class="mt-3 h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
-                <div class="h-full ${barClass}" style="width:${pct}%"></div>
-              </div>
-              <p class="mt-2.5 text-xs text-slate-600 truncate">
-                Leader: <span class="font-medium text-slate-800">${escapeHtml(leader ? leader.full_name : 'Unassigned')}</span>
-                <span class="ml-1.5 text-[11px] font-medium ${isBelowMin ? 'text-amber-700' : 'text-[#166534]'}">
-                  · ${isFull ? 'Full' : isBelowMin ? `Min ${MIN_MEMBERS} (need ${MIN_MEMBERS - memberCount})` : 'OK'}
-                </span>
-              </p>
-            </button>
+    if (CURRENT_PAGE === 'barangays') {
+      const placeMapById = new Map(state.places.map((p) => [Number(p.id), p.name]));
+      const searchInput = document.getElementById('folderSearch');
+      const searchDropdown = document.getElementById('searchDropdown');
+      const searchBoxWrap = document.getElementById('searchBoxWrap');
+
+      const previewModal = document.getElementById('folderPreviewModal');
+      const previewTitle = document.getElementById('previewFolderTitle');
+      const previewMeta = document.getElementById('previewFolderMeta');
+      const previewList = document.getElementById('previewFolderList');
+      const previewAddLink = document.getElementById('previewAddResidentLink');
+      const openFullFolderBtn = document.getElementById('openFullFolderBtn');
+      let previewPlaceId = null;
+
+      const editModal = document.getElementById('editProfileModal');
+      const editForm = document.getElementById('editProfileForm');
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '\u0026amp;')
+          .replace(/</g, '\u0026lt;')
+          .replace(/>/g, '\u0026gt;')
+          .replace(/"/g, '\u0026quot;')
+          .replace(/'/g, '\u0026#39;');
+      }
+
+      function normalizeText(value) {
+        return String(value ?? '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function getSearchTokens() {
+        return normalizeText(searchInput.value).split(' ').filter(Boolean);
+      }
+
+      function matchesTokens(haystack, tokens) {
+        if (!tokens.length) return true;
+        const normHay = normalizeText(haystack);
+        return tokens.every((tok) => normHay.includes(tok));
+      }
+
+      function loadSearchHistory() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+          return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveSearchHistory(item) {
+        const label = String(item || '').trim();
+        if (!label) return;
+        const next = [label, ...loadSearchHistory().filter((x) => x.toLowerCase() !== label.toLowerCase())].slice(0, 8);
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+        } catch {}
+      }
+
+      function clearSearchHistory() {
+        try {
+          localStorage.removeItem(HISTORY_KEY);
+        } catch {}
+        renderSearchDropdown();
+      }
+
+      function getMatchingProfiles(tokens) {
+        if (!tokens.length) return [];
+        return state.profiles.filter((p) => {
+          const brgyName = placeMapById.get(Number(p.barangay_id)) || '';
+          const hay = [
+            p.full_name,
+            brgyName,
+            p.designation,
+            p.purok,
+            p.sex,
+          ].join(' ');
+          return matchesTokens(hay, tokens);
+        });
+      }
+
+      function positionMobileDropdown() {
+        if (window.innerWidth >= 640) {
+          searchDropdown.style.top = '';
+          return;
+        }
+        const rect = searchInput.getBoundingClientRect();
+        searchDropdown.style.top = `${Math.round(rect.bottom + 6)}px`;
+      }
+
+      function renderSearchDropdown() {
+        const tokens = getSearchTokens();
+        const history = loadSearchHistory();
+
+        if (!tokens.length) {
+          if (!history.length) {
+            searchDropdown.classList.add('hidden');
+            searchDropdown.innerHTML = '';
+            return;
+          }
+          searchDropdown.innerHTML = `
+            <div class="flex items-center justify-between px-3 py-2 border-b border-emerald-100 bg-[#F7FCF8]">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recent Searches</span>
+              <button type="button" id="clearHistoryBtn" class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">
+                Clear
+              </button>
+            </div>
+            <div class="divide-y divide-emerald-50">
+              ${history.map((term) => `
+                <button
+                  type="button"
+                  data-history-term="${escapeHtml(term)}"
+                  class="w-full text-left px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-[#F4FBF6] flex items-center justify-between cursor-pointer"
+                >
+                  <span class="truncate">${escapeHtml(term)}</span>
+                  <span class="text-[10px] text-slate-400">History</span>
+                </button>
+              `).join('')}
+            </div>
           `;
-        })
-        .join('');
-
-      grid.querySelectorAll('[data-folder-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          openFolderPreview(Number(btn.getAttribute('data-folder-id')));
-        });
-      });
-
-      const details = document.getElementById('folderDetailsContainer');
-      if (!state.places.length) {
-        details.innerHTML = '<p class="text-sm text-slate-500">No barangay folders registered yet. Use <strong>+ Registry & Entry</strong> to add one.</p>';
-      } else if (state.expandAll) {
-        details.innerHTML = state.places.map((p) => renderFolderTableHtml(p)).join('');
-      } else {
-        details.innerHTML = activePlace ? renderFolderTableHtml(activePlace) : '';
-      }
-
-      details.querySelectorAll('[data-edit-id]').forEach((btn) => {
-        btn.addEventListener('click', () => openEditProfileModal(Number(btn.getAttribute('data-edit-id'))));
-      });
-
-      details.querySelectorAll('[data-delete-id]').forEach((btn) => {
-        btn.addEventListener('click', () => deleteProfile(Number(btn.getAttribute('data-delete-id'))));
-      });
-    }
-
-    editForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const saveBtn = document.getElementById('saveEditBtn');
-      const payload = {
-        id: Number(document.getElementById('edit_id').value),
-        full_name: document.getElementById('edit_full_name').value.trim(),
-        designation: document.getElementById('edit_designation').value,
-        sex: document.getElementById('edit_sex').value,
-        birth_date: document.getElementById('edit_birth_date').value,
-        purok: document.getElementById('edit_purok').value.trim(),
-        csrf_token: CSRF_TOKEN,
-      };
-
-      saveBtn.disabled = true;
-      try {
-        const res = await fetch('api/update_profile.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || 'Failed to update record.');
+          positionMobileDropdown();
+          searchDropdown.classList.remove('hidden');
+          document.getElementById('clearHistoryBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            clearSearchHistory();
+          });
+          searchDropdown.querySelectorAll('[data-history-term]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              searchInput.value = btn.getAttribute('data-history-term') || '';
+              renderSearchDropdown();
+            });
+          });
+          return;
         }
 
-        const idx = state.profiles.findIndex((p) => Number(p.id) === Number(payload.id));
-        if (idx !== -1) {
-          state.profiles[idx] = {
-            ...state.profiles[idx],
-            full_name: payload.full_name,
-            designation: payload.designation,
-            sex: payload.sex,
-            birth_date: payload.birth_date,
-            purok: payload.purok,
-          };
-          state.profiles.sort((a, b) => a.full_name.localeCompare(b.full_name));
-          state.highlightedProfileId = payload.id;
+        const matches = getMatchingProfiles(tokens).slice(0, 12);
+        if (!matches.length) {
+          searchDropdown.innerHTML = `<div class="px-3 py-3 text-xs text-slate-500">No matching resident names found.</div>`;
+          positionMobileDropdown();
+          searchDropdown.classList.remove('hidden');
+          return;
         }
 
-        closeEditProfileModal();
-        renderAll();
-        showToast('Resident record updated.');
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        saveBtn.disabled = false;
-      }
-    });
-
-    async function deleteProfile(id) {
-      if (!confirm('Remove this resident record from the folder?')) return;
-      try {
-        const res = await fetch('api/delete_profile.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id, csrf_token: CSRF_TOKEN }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || 'Failed to delete record.');
-        }
-        state.profiles = state.profiles.filter((p) => Number(p.id) !== Number(id));
-        if (Number(state.highlightedProfileId) === Number(id)) {
-          state.highlightedProfileId = null;
-        }
-        renderAll();
-        showToast('Resident record removed.');
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    }
-
-    searchInput.addEventListener('focus', renderSearchDropdown);
-    searchInput.addEventListener('input', renderSearchDropdown);
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        searchDropdown.classList.add('hidden');
-        closeEditProfileModal();
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (!searchDropdown.classList.contains('hidden')) {
+        searchDropdown.innerHTML = `
+          <div class="px-3 py-1.5 border-b border-emerald-100 bg-[#F7FCF8] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Matching Residents (${matches.length})
+          </div>
+          <div class="divide-y divide-emerald-50">
+            ${matches.map((p) => {
+              const brgyName = placeMapById.get(Number(p.barangay_id)) || 'Folder';
+              return `
+                <button
+                  type="button"
+                  data-select-profile-id="${p.id}"
+                  data-select-barangay-id="${p.barangay_id}"
+                  data-select-name="${escapeHtml(p.full_name)}"
+                  class="w-full text-left px-3 py-2.5 hover:bg-[#F4FBF6] flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(p.full_name)}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(brgyName)} · ${escapeHtml(p.designation || 'Member')}${p.purok ? ` · ${escapeHtml(p.purok)}` : ''}</p>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-semibold text-[#166534]">Open</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
         positionMobileDropdown();
+        searchDropdown.classList.remove('hidden');
+
+        searchDropdown.querySelectorAll('[data-select-profile-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const profileId = Number(btn.getAttribute('data-select-profile-id'));
+            const barangayId = Number(btn.getAttribute('data-select-barangay-id'));
+            const fullName = btn.getAttribute('data-select-name') || '';
+            saveSearchHistory(fullName);
+            state.activePlaceId = barangayId;
+            state.highlightedProfileId = profileId;
+            state.expandAll = false;
+            document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
+            searchDropdown.classList.add('hidden');
+            renderAll();
+
+            requestAnimationFrame(() => {
+              const targetEl = document.querySelector(`[data-profile-row-id="${profileId}"]:not(.hidden)`)
+                || document.querySelector(`[data-profile-row-id="${profileId}"]`);
+              if (targetEl) {
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            });
+          });
+        });
       }
-    });
 
-    document.addEventListener('click', (e) => {
-      if (!searchBoxWrap.contains(e.target) && !searchDropdown.contains(e.target)) {
-        searchDropdown.classList.add('hidden');
+      function showToast(message, isError = false) {
+        const banner = document.getElementById('toastBanner');
+        banner.className = `no-print rounded-xl border px-4 py-3 text-sm font-medium ${
+          isError
+            ? 'bg-rose-50 border-rose-200 text-rose-700'
+            : 'bg-emerald-50 border-emerald-200 text-[#14532D]'
+        }`;
+        banner.textContent = message;
+        banner.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => banner.classList.add('hidden'), 4000);
       }
-    });
 
-    document.getElementById('toggleAllFoldersBtn').addEventListener('click', (e) => {
-      state.expandAll = !state.expandAll;
-      e.currentTarget.textContent = state.expandAll ? 'Single Folder View' : 'Expand All Folders';
-      renderAll();
-    });
+      function openFolderPreview(placeId) {
+        const targetId = Number(placeId);
+        const place = state.places.find((p) => Number(p.id) === targetId);
+        if (!place) return;
 
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const placeMap = Object.fromEntries(state.places.map((p) => [Number(p.id), p.name]));
-      const headers = ['Barangay', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
-      const lines = [headers.join(',')];
-      state.profiles.forEach((p) => {
-        const row = [
-          placeMap[Number(p.barangay_id)] || '',
-          p.full_name,
-          p.designation,
-          p.sex,
-          p.birth_date,
-          p.purok,
-        ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
-        lines.push(row.join(','));
+        previewPlaceId = targetId;
+        const members = state.profiles.filter((r) => Number(r.barangay_id) === targetId);
+        const leader = members.find((r) => (r.designation || '').toLowerCase() === 'leader');
+        const membersOnly = members.filter((r) => (r.designation || '').toLowerCase() !== 'leader');
+
+        const statusText = membersOnly.length < MIN_MEMBERS
+          ? `Need ${MIN_MEMBERS - membersOnly.length} more (min ${MIN_MEMBERS})`
+          : membersOnly.length >= MAX_MEMBERS
+            ? `Max reached (${MAX_MEMBERS}/${MAX_MEMBERS})`
+            : `Meets min (${MIN_MEMBERS}–${MAX_MEMBERS})`;
+
+        previewTitle.textContent = `${place.name} Folder`;
+        previewMeta.textContent = `${membersOnly.length} / ${MAX_MEMBERS} members • ${statusText} • Leader: ${leader ? leader.full_name : 'Unassigned'}`;
+        previewAddLink.href = `entry.php?barangay_id=${targetId}`;
+
+        if (!members.length) {
+          previewList.innerHTML = `<p class="text-xs text-slate-500 italic py-2">No residents recorded in this folder yet.</p>`;
+        } else {
+          const shown = members.slice(0, 5);
+          const remaining = members.length - shown.length;
+          previewList.innerHTML = shown
+            .map((m) => `
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-[#F7FCF8] px-3 py-2">
+                <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(m.full_name)}</span>
+                <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  (m.designation || '').toLowerCase() === 'leader'
+                    ? 'bg-emerald-100 text-[#14532D]'
+                    : 'bg-slate-100 text-slate-600'
+                }">${escapeHtml(m.designation || 'Member')}</span>
+              </div>
+            `)
+            .join('') + (remaining > 0 ? `<p class="text-[11px] text-slate-500 pt-1">+ ${remaining} more resident(s) in full folder</p>` : '');
+        }
+
+        previewModal.classList.remove('hidden');
+      }
+
+      function closeFolderPreview() {
+        previewModal.classList.add('hidden');
+      }
+
+      function openEditProfileModal(profileId) {
+        const profile = state.profiles.find((p) => Number(p.id) === Number(profileId));
+        if (!profile) return;
+
+        document.getElementById('edit_id').value = String(profile.id);
+        document.getElementById('edit_full_name').value = profile.full_name || '';
+        document.getElementById('edit_designation').value = profile.designation || 'Member';
+        document.getElementById('edit_sex').value = profile.sex || '';
+        document.getElementById('edit_birth_date').value = profile.birth_date || '';
+        document.getElementById('edit_purok').value = profile.purok || '';
+        editModal.classList.remove('hidden');
+      }
+
+      function closeEditProfileModal() {
+        editModal.classList.add('hidden');
+      }
+
+      document.getElementById('closePreviewModal').addEventListener('click', closeFolderPreview);
+      document.getElementById('cancelPreviewBtn').addEventListener('click', closeFolderPreview);
+      previewModal.addEventListener('click', (e) => {
+        if (e.target === previewModal) closeFolderPreview();
       });
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'brgysync-folders.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
 
-    renderAll();
+      document.getElementById('closeEditModal').addEventListener('click', closeEditProfileModal);
+      document.getElementById('cancelEditBtn').addEventListener('click', closeEditProfileModal);
+      editModal.addEventListener('click', (e) => {
+        if (e.target === editModal) closeEditProfileModal();
+      });
+
+      openFullFolderBtn.addEventListener('click', () => {
+        if (previewPlaceId === null) return;
+        state.activePlaceId = Number(previewPlaceId);
+        state.expandAll = false;
+        document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
+        closeFolderPreview();
+        renderAll();
+
+        const fullSection = document.getElementById('folderDetailsContainer');
+        if (fullSection) {
+          fullSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      function renderFolderTableHtml(place) {
+        const allInPlace = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
+        const leader = allInPlace.find((p) => (p.designation || '').toLowerCase() === 'leader');
+        const membersOnly = allInPlace.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
+
+        const capLabel = membersOnly.length < MIN_MEMBERS
+          ? `need ${MIN_MEMBERS - membersOnly.length} for min ${MIN_MEMBERS}`
+          : membersOnly.length >= MAX_MEMBERS
+            ? 'MAX'
+            : `Min ${MIN_MEMBERS} met`;
+
+        const rowsHtml = allInPlace.length
+          ? allInPlace
+              .map((p) => {
+                const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
+                return `
+                  <tr data-profile-row-id="${p.id}" class="${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'hover:bg-[#F4FBF6]/80'}">
+                    <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(p.full_name)}</td>
+                    <td class="px-4 py-3">
+                      <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        (p.designation || '').toLowerCase() === 'leader'
+                          ? 'bg-emerald-100 text-[#14532D]'
+                          : 'bg-slate-100 text-slate-700'
+                      }">${escapeHtml(p.designation || 'Member')}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-600">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
+                    <td class="px-4 py-3 text-slate-700">${escapeHtml(p.purok || '—')}</td>
+                    <td class="no-print px-4 py-3 text-right">
+                      <div class="inline-flex items-center gap-3">
+                        <button
+                          type="button"
+                          data-edit-id="${escapeHtml(p.id)}"
+                          class="text-xs font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          data-delete-id="${escapeHtml(p.id)}"
+                          class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              })
+              .join('')
+          : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No resident records in this folder yet.</td></tr>`;
+
+        const mobileCardsHtml = allInPlace.length
+          ? allInPlace
+              .map((p) => {
+                const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
+                return `
+                  <div data-profile-row-id="${p.id}" class="p-3.5 space-y-2 ${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'bg-white'}">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="font-semibold text-sm text-slate-900 break-words">${escapeHtml(p.full_name)}</p>
+                        <p class="text-xs text-slate-500">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</p>
+                      </div>
+                      <span class="shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        (p.designation || '').toLowerCase() === 'leader'
+                          ? 'bg-emerald-100 text-[#14532D]'
+                          : 'bg-slate-100 text-slate-700'
+                      }">${escapeHtml(p.designation || 'Member')}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
+                      <span>Purok: <strong class="text-slate-800">${escapeHtml(p.purok || '—')}</strong></span>
+                      <div class="no-print inline-flex items-center gap-3">
+                        <button
+                          type="button"
+                          data-edit-id="${escapeHtml(p.id)}"
+                          class="font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          data-delete-id="${escapeHtml(p.id)}"
+                          class="font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')
+          : `<p class="p-4 text-center text-xs text-slate-500">No resident records in this folder yet.</p>`;
+
+        return `
+          <div class="rounded-xl border border-emerald-200 overflow-hidden bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[#DCECE2]/70 border-b border-emerald-200">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="h-3 w-3 rounded-sm bg-[#166534]"></span>
+                <h3 class="font-bold text-sm sm:text-base text-[#14532D]">${escapeHtml(place.name)} Folder</h3>
+                <span class="text-xs text-slate-600 tabular-nums">(${membersOnly.length} / ${MAX_MEMBERS} members · ${capLabel})</span>
+              </div>
+              <div class="flex items-center gap-3 flex-wrap">
+                <span class="text-xs font-medium text-[#166534]">
+                  Leader: ${escapeHtml(leader ? leader.full_name : 'Unassigned')}
+                </span>
+                <a
+                  href="entry.php?barangay_id=${place.id}"
+                  class="no-print text-xs font-semibold text-[#14532D] underline hover:text-[#166534]"
+                >
+                  + Add Resident
+                </a>
+              </div>
+            </div>
+
+            <div class="md:hidden divide-y divide-emerald-100">${mobileCardsHtml}</div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#F4FBF6] text-[11px] uppercase tracking-wider text-slate-600 border-b border-emerald-100">
+                  <tr>
+                    <th class="px-4 py-3">Full Name</th>
+                    <th class="px-4 py-3">Designation</th>
+                    <th class="px-4 py-3">Sex / Birth Date</th>
+                    <th class="px-4 py-3">Purok</th>
+                    <th class="no-print px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-emerald-50">${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        const activePlace = state.places.find((p) => Number(p.id) === Number(state.activePlaceId)) || state.places[0] || null;
+
+        const grid = document.getElementById('foldersGrid');
+        grid.innerHTML = state.places
+          .map((place) => {
+            const placeProfiles = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
+            const leader = placeProfiles.find((p) => (p.designation || '').toLowerCase() === 'leader');
+            const membersOnly = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
+            const memberCount = membersOnly.length;
+            const isActive = activePlace && Number(place.id) === Number(activePlace.id);
+            const pct = Math.min(100, Math.round((memberCount / MAX_MEMBERS) * 100));
+            const isBelowMin = memberCount < MIN_MEMBERS;
+            const isFull = memberCount >= MAX_MEMBERS;
+            const badgeClass = isFull
+              ? 'bg-emerald-100 border-emerald-400 text-[#14532D]'
+              : isBelowMin
+                ? 'bg-amber-50 border-amber-300 text-amber-800'
+                : 'bg-white border-emerald-200 text-[#14532D]';
+            const barClass = isFull ? 'bg-[#166534]' : isBelowMin ? 'bg-amber-500' : 'bg-[#15803D]';
+
+            return `
+              <button
+                type="button"
+                data-folder-id="${place.id}"
+                class="text-left rounded-xl border p-3.5 sm:p-4 transition cursor-pointer ${
+                  isActive && !state.expandAll
+                    ? 'bg-[#E9F5EE] border-[#166534] ring-2 ring-emerald-600/20'
+                    : 'bg-[#F7FCF8] border-emerald-200 hover:bg-[#F0FAF4]'
+                }"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-2 font-bold text-[#14532D] truncate">
+                    <span class="h-3 w-5 rounded-t-sm bg-[#166534] shrink-0"></span>
+                    <span class="truncate">${escapeHtml(place.name)}</span>
+                  </span>
+                  <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums shrink-0 ${badgeClass}">
+                    ${memberCount}/${MAX_MEMBERS}
+                  </span>
+                </div>
+                <div class="mt-3 h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
+                  <div class="h-full ${barClass}" style="width:${pct}%"></div>
+                </div>
+                <p class="mt-2.5 text-xs text-slate-600 truncate">
+                  Leader: <span class="font-medium text-slate-800">${escapeHtml(leader ? leader.full_name : 'Unassigned')}</span>
+                  <span class="ml-1.5 text-[11px] font-medium ${isBelowMin ? 'text-amber-700' : 'text-[#166534]'}">
+                    · ${isFull ? 'Full' : isBelowMin ? `Min ${MIN_MEMBERS} (need ${MIN_MEMBERS - memberCount})` : 'OK'}
+                  </span>
+                </p>
+              </button>
+            `;
+          })
+          .join('');
+
+        grid.querySelectorAll('[data-folder-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openFolderPreview(Number(btn.getAttribute('data-folder-id')));
+          });
+        });
+
+        const details = document.getElementById('folderDetailsContainer');
+        if (!state.places.length) {
+          details.innerHTML = '<p class="text-sm text-slate-500">No barangay folders registered yet. Use <strong>Register</strong> to add one.</p>';
+        } else if (state.expandAll) {
+          details.innerHTML = state.places.map((p) => renderFolderTableHtml(p)).join('');
+        } else {
+          details.innerHTML = activePlace ? renderFolderTableHtml(activePlace) : '';
+        }
+
+        details.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => openEditProfileModal(Number(btn.getAttribute('data-edit-id'))));
+        });
+
+        details.querySelectorAll('[data-delete-id]').forEach((btn) => {
+          btn.addEventListener('click', () => deleteProfile(Number(btn.getAttribute('data-delete-id'))));
+        });
+      }
+
+      editForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const saveBtn = document.getElementById('saveEditBtn');
+        const payload = {
+          id: Number(document.getElementById('edit_id').value),
+          full_name: document.getElementById('edit_full_name').value.trim(),
+          designation: document.getElementById('edit_designation').value,
+          sex: document.getElementById('edit_sex').value,
+          birth_date: document.getElementById('edit_birth_date').value,
+          purok: document.getElementById('edit_purok').value.trim(),
+          csrf_token: CSRF_TOKEN,
+        };
+
+        saveBtn.disabled = true;
+        try {
+          const res = await fetch('api/update_profile.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.ok === false) {
+            throw new Error(data.error || 'Failed to update record.');
+          }
+
+          const idx = state.profiles.findIndex((p) => Number(p.id) === Number(payload.id));
+          if (idx !== -1) {
+            state.profiles[idx] = {
+              ...state.profiles[idx],
+              full_name: payload.full_name,
+              designation: payload.designation,
+              sex: payload.sex,
+              birth_date: payload.birth_date,
+              purok: payload.purok,
+            };
+            state.profiles.sort((a, b) => a.full_name.localeCompare(b.full_name));
+            state.highlightedProfileId = payload.id;
+          }
+
+          closeEditProfileModal();
+          renderAll();
+          showToast('Resident record updated.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      async function deleteProfile(id) {
+        if (!confirm('Remove this resident record from the folder?')) return;
+        try {
+          const res = await fetch('api/delete_profile.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, csrf_token: CSRF_TOKEN }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.ok === false) {
+            throw new Error(data.error || 'Failed to delete record.');
+          }
+          state.profiles = state.profiles.filter((p) => Number(p.id) !== Number(id));
+          if (Number(state.highlightedProfileId) === Number(id)) {
+            state.highlightedProfileId = null;
+          }
+          renderAll();
+          showToast('Resident record removed.');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      }
+
+      searchInput.addEventListener('focus', renderSearchDropdown);
+      searchInput.addEventListener('input', renderSearchDropdown);
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          searchDropdown.classList.add('hidden');
+          closeEditProfileModal();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!searchDropdown.classList.contains('hidden')) {
+          positionMobileDropdown();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!searchBoxWrap.contains(e.target) && !searchDropdown.contains(e.target)) {
+          searchDropdown.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('toggleAllFoldersBtn').addEventListener('click', (e) => {
+        state.expandAll = !state.expandAll;
+        e.currentTarget.textContent = state.expandAll ? 'Single Folder View' : 'Expand All Folders';
+        renderAll();
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const placeMap = Object.fromEntries(state.places.map((p) => [Number(p.id), p.name]));
+        const headers = ['Barangay', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
+        const lines = [headers.join(',')];
+        state.profiles.forEach((p) => {
+          const row = [
+            placeMap[Number(p.barangay_id)] || '',
+            p.full_name,
+            p.designation,
+            p.sex,
+            p.birth_date,
+            p.purok,
+          ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+          lines.push(row.join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'brgysync-folders.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      renderAll();
+    }
   </script>
 </body>
 </html>
