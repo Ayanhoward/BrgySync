@@ -1,5 +1,3 @@
-New-Item -ItemType Directory -Force -Path api | Out-Null
-@'
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../config/db.php';
@@ -84,4 +82,3 @@ if ($stmt->execute()) {
     : 'Database update failed.';
   echo json_encode(['ok' => false, 'error' => $msg]);
 }
-'@ | Set-Content -Path api\update_profile.php -Encoding UTF8
