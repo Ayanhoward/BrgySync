@@ -71,10 +71,20 @@ if ($requestedFolderId > 0) {
     }
   }
 } else {
-  foreach ($barangays as $b) {
-    if (strcasecmp($b['name'], 'Amaga') === 0) {
-      $activeId = $b['id'];
-      break;
+  if (!empty($_SESSION['active_folder_id'])) {
+    $sessionFolderId = (int) $_SESSION['active_folder_id'];
+    foreach ($barangays as $b) {
+      if ((int) $b['id'] === $sessionFolderId) {
+        $activeId = $b['id'];
+        break;
+      }
+    }
+  } else {
+    foreach ($barangays as $b) {
+      if (strcasecmp($b['name'], 'Amaga') === 0) {
+        $activeId = $b['id'];
+        break;
+      }
     }
   }
 }
@@ -82,7 +92,7 @@ if ($requestedFolderId > 0) {
 function navClass(bool $active): string {
   return $active
     ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166534] text-white shadow-sm'
-    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/80 hover:bg-white border border-emerald-200 text-[#14532D]';
+    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/85 hover:bg-white border border-emerald-200 text-[#14532D]';
 }
 ?>
 <!doctype html>
@@ -97,9 +107,19 @@ function navClass(bool $active): string {
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --bg-canvas: #f3f7f4;
+      --surface: #ffffff;
+      --border-soft: #d4e5da;
+      --ink-primary: #0f291e;
+      --accent: #14532d;
+    }
     html, body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
+      background: radial-gradient(circle at top right, #e6f2ea 0%, var(--bg-canvas) 55%);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
     }
     #searchDropdown, #previewFolderList {
       -webkit-overflow-scrolling: touch;
@@ -108,14 +128,27 @@ function navClass(bool $active): string {
       touch-action: pan-y;
       user-select: none;
     }
+    .surface-card {
+      border-color: var(--border-soft);
+      box-shadow: 0 1px 2px rgba(15, 41, 30, 0.04), 0 10px 24px -18px rgba(15, 41, 30, 0.24);
+    }
+    .kpi-accent {
+      border-left: 3px solid var(--accent);
+    }
+    a, button {
+      transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+    }
+    button:active, a.rounded-lg:active {
+      transform: translateY(1px);
+    }
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; }
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
-  <header class="no-print sticky top-0 z-20 bg-[#DCECE2]/95 backdrop-blur border-b border-emerald-200/80">
+<body class="min-h-screen text-slate-800 antialiased">
+  <header class="no-print sticky top-0 z-20 bg-[#DCECE2]/92 backdrop-blur-md border-b border-emerald-200/80 shadow-xs">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div class="relative h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
@@ -130,7 +163,7 @@ function navClass(bool $active): string {
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="font-bold text-sm sm:text-lg tracking-tight text-[#14532D] truncate">BrgySync Registry</h1>
-            <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-white/90 border border-emerald-300 text-[#166534]">
+            <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-white/95 border border-emerald-300 text-[#166534]">
               Unique Lock Active
             </span>
           </div>
@@ -139,7 +172,7 @@ function navClass(bool $active): string {
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-start sm:justify-end">
-        <span class="hidden md:inline-flex items-center px-3 py-1.5 rounded-lg bg-white/85 border border-emerald-200 text-xs font-medium text-[#14532D]">
+        <span class="hidden md:inline-flex items-center px-3 py-1.5 rounded-lg bg-white/90 border border-emerald-200 text-xs font-medium text-[#14532D]">
           <span class="inline-block h-2 w-2 rounded-full bg-emerald-600 mr-1.5"></span>
           <?= htmlspecialchars($adminName) ?>
         </span>
@@ -161,7 +194,7 @@ function navClass(bool $active): string {
         <?php endif; ?>
         <a
           href="logout.php"
-          class="min-h-[38px] inline-flex items-center px-3 sm:px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
+          class="min-h-[38px] inline-flex items-center px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 transition"
         >
           Sign Out
         </a>
@@ -180,9 +213,9 @@ function navClass(bool $active): string {
     <div id="toastBanner" class="no-print hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
 
     <?php if ($page === 'home'): ?>
-      <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="space-y-1.5 max-w-2xl">
-          <h2 class="text-xl sm:text-2xl font-bold text-[#14532D]">Welcome to BrgySync</h2>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D]">Welcome to BrgySync</h2>
           <p class="text-xs sm:text-sm text-slate-600">
             Manage multi-barangay resident records for the Municipality of Barobo with global duplicate prevention, leader caps, and fast folder browsing.
           </p>
@@ -198,29 +231,17 @@ function navClass(bool $active): string {
       </section>
 
       <section class="grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
-        <div class="lg:col-span-3 rounded-2xl bg-white/60 border border-emerald-200/80 p-2.5 sm:p-3 shadow-sm space-y-2">
-          <div class="flex items-center justify-between px-1">
+        <div class="surface-card lg:col-span-3 rounded-2xl bg-white/80 border border-emerald-200/80 p-2.5 sm:p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 px-1">
             <span id="kpiSlideLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               Registry Overview · Synced with Active Folder
             </span>
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                id="kpiPrevBtn"
-                aria-label="Slide metrics left"
-                class="h-6 w-6 rounded-md border border-emerald-200 bg-white hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                id="kpiNextBtn"
-                aria-label="Slide metrics right"
-                class="h-6 w-6 rounded-md border border-emerald-200 bg-white hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
-              >
-                ›
-              </button>
-            </div>
+            <span
+              id="folderQuotaBadge"
+              class="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-900"
+            >
+              Ready
+            </span>
           </div>
 
           <div
@@ -234,35 +255,35 @@ function navClass(bool $active): string {
               data-slide="0"
             >
               <div class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registered Places</p>
-                  <p id="kpiPlaces" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiPlaces" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Active barangay folders</p>
                 </div>
-                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned Leaders</p>
-                  <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
                 </div>
-                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Members</p>
-                  <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per leader</p>
                 </div>
               </div>
 
               <div class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Folder Members</p>
-                  <p id="kpiFolderMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiFolderMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
                   <p id="kpiFolderPlaceSub" class="mt-1 text-[11px] sm:text-xs text-slate-500 truncate">Active barangay</p>
                 </div>
-                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Folder Leader</p>
                   <p id="kpiFolderLeader" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">Unassigned</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
                 </div>
-                <div class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm">
+                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Quota Status</p>
                   <p id="kpiFolderQuota" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">—</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Target: 10–15 members</p>
@@ -276,12 +297,17 @@ function navClass(bool $active): string {
           id="activeFolderCard"
           tabindex="0"
           aria-label="Active Folder — swipe or use arrows to browse barangays"
-          class="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+          class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
         >
           <div class="flex items-center justify-between gap-1.5">
             <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Folder</p>
             <div class="flex items-center gap-1">
               <span id="kpiActiveIndex" class="text-[10px] font-semibold text-slate-400 tabular-nums mr-0.5">0/0</span>
+              <select
+                id="activeFolderJump"
+                aria-label="Jump to barangay folder"
+                class="rounded-md border border-emerald-200 bg-[#F7FCF8] px-1.5 py-0.5 text-[10px] font-semibold text-[#14532D] max-w-[110px]"
+              ></select>
               <button
                 type="button"
                 id="prevFolderBtn"
@@ -302,7 +328,7 @@ function navClass(bool $active): string {
           </div>
 
           <div class="mt-1">
-            <p id="kpiActiveName" class="text-xl sm:text-2xl font-bold text-[#14532D] truncate">—</p>
+            <p id="kpiActiveName" class="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D] truncate">—</p>
             <p id="kpiActiveCap" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 / 15 members</p>
           </div>
 
@@ -314,10 +340,11 @@ function navClass(bool $active): string {
           </div>
         </div>
       </section>
+
     <?php elseif ($page === 'about'): ?>
-      <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 shadow-sm space-y-5">
+      <section class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 space-y-5">
         <div>
-          <h2 class="text-xl font-bold text-[#14532D]">About BrgySync</h2>
+          <h2 class="text-xl font-bold tracking-tight text-[#14532D]">About BrgySync</h2>
           <p class="text-xs sm:text-sm text-slate-600 mt-1">
             BrgySync is a multi-barangay resident profiling and folder management system built for the Municipality of Barobo.
           </p>
@@ -339,10 +366,10 @@ function navClass(bool $active): string {
         </div>
       </section>
     <?php else: ?>
-      <section class="rounded-2xl bg-white border border-emerald-200/80 p-4 sm:p-5 shadow-sm space-y-4 sm:space-y-5">
+      <section class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-4 sm:p-5 space-y-4 sm:space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-[#14532D]">Barangay Folders</h2>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight text-[#14532D]">Barangay Folders</h2>
             <p id="searchStatusText" class="text-xs text-slate-500">Click any barangay card to preview its records or jump straight to its full folder.</p>
           </div>
           <div class="no-print flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
@@ -528,15 +555,18 @@ function navClass(bool $active): string {
 
     let initialActiveId = <?= json_encode((int)$activeId) ?>;
     const requestedFolderId = <?= json_encode($requestedFolderId) ?>;
+    const initialPlaces = <?= json_encode($barangays, JSON_UNESCAPED_SLASHES) ?>;
     if (requestedFolderId <= 0) {
       try {
         const savedId = Number(localStorage.getItem(ACTIVE_FOLDER_KEY) || 0);
-        if (savedId > 0) initialActiveId = savedId;
+        if (savedId > 0 && initialPlaces.some((p) => Number(p.id) === savedId)) {
+          initialActiveId = savedId;
+        }
       } catch {}
     }
 
     let state = {
-      places: <?= json_encode($barangays, JSON_UNESCAPED_SLASHES) ?>,
+      places: initialPlaces,
       profiles: <?= json_encode($profiles, JSON_UNESCAPED_SLASHES) ?>,
       activePlaceId: initialActiveId,
       highlightedProfileId: null,
@@ -561,9 +591,43 @@ function navClass(bool $active): string {
     }
 
     function persistActiveFolder() {
+      const id = Number(state.activePlaceId || 0);
+      if (id <= 0) return;
       try {
-        localStorage.setItem(ACTIVE_FOLDER_KEY, String(state.activePlaceId || ''));
-      } catch {}
+        localStorage.setItem(ACTIVE_FOLDER_KEY, String(id));
+      } catch (e) {}
+      fetch('api/set_folder.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': CSRF_TOKEN,
+        },
+        body: JSON.stringify({ folder_id: id, csrf_token: CSRF_TOKEN }),
+      }).catch(() => {});
+    }
+
+    function getFolderQuotaBadge(memberCount, hasLeader) {
+      if (memberCount < MIN_MEMBERS) {
+        return { label: `Below Quota (${memberCount}/${MIN_MEMBERS})`, cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+      }
+      if (memberCount >= MAX_MEMBERS) {
+        return { label: `At Cap (${MAX_MEMBERS}/${MAX_MEMBERS})`, cls: 'bg-rose-100 text-rose-900 border-rose-300' };
+      }
+      if (!hasLeader) {
+        return { label: 'Quota Met · No Leader', cls: 'bg-sky-100 text-sky-900 border-sky-300' };
+      }
+      return { label: 'Ready', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+    }
+
+    function syncFolderJumpSelect() {
+      const select = document.getElementById('activeFolderJump');
+      if (!select || !Array.isArray(state.places)) return;
+      if (select.options.length !== state.places.length) {
+        select.innerHTML = state.places
+          .map((p, idx) => `<option value="${Number(p.id)}">${idx + 1}. ${p.name}</option>`)
+          .join('');
+      }
+      select.value = String(state.activePlaceId || '');
     }
 
     function stepActiveFolder(delta) {
@@ -572,7 +636,7 @@ function navClass(bool $active): string {
       const nextIdx = (currentIdx + delta + state.places.length) % state.places.length;
       state.activePlaceId = Number(state.places[nextIdx].id);
       persistActiveFolder();
-      setKpiSlide(kpiSlide + (delta >= 0 ? 1 : -1));
+      setKpiSlide(1);
       updateKpis();
     }
 
@@ -620,10 +684,28 @@ function navClass(bool $active): string {
             ? 'Full (15/15)'
             : 'Quota Met';
       }
+
+      const badgeEl = document.getElementById('folderQuotaBadge');
+      if (badgeEl) {
+        const badge = getFolderQuotaBadge(activeMemberCount, Boolean(activeLeader));
+        badgeEl.textContent = badge.label;
+        badgeEl.className = `inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`;
+      }
+
+      syncFolderJumpSelect();
     }
 
     if (CURRENT_PAGE === 'home') {
       updateKpis();
+
+      document.getElementById('activeFolderJump')?.addEventListener('change', (e) => {
+        const nextId = Number(e.target.value || 0);
+        if (!nextId) return;
+        state.activePlaceId = nextId;
+        persistActiveFolder();
+        setKpiSlide(1);
+        updateKpis();
+      });
 
       document.getElementById('prevFolderBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -640,7 +722,7 @@ function navClass(bool $active): string {
       let swipePointerId = null;
 
       activeCard?.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button, a')) return;
+        if (e.target.closest('button, a, select')) return;
         swipeStartX = e.clientX;
         swipeStartY = e.clientY;
         swipePointerId = e.pointerId;
@@ -665,9 +747,6 @@ function navClass(bool $active): string {
           stepActiveFolder(1);
         }
       });
-
-      document.getElementById('kpiPrevBtn')?.addEventListener('click', () => setKpiSlide(kpiSlide - 1));
-      document.getElementById('kpiNextBtn')?.addEventListener('click', () => setKpiSlide(kpiSlide + 1));
 
       const kpiViewport = document.getElementById('kpiCarouselViewport');
       let kpiStartX = 0;
