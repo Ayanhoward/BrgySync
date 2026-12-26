@@ -3,7 +3,6 @@
 .gitignore
 .env
 .env.*
-config/db.php
 *.sql
 *.sqlite
 *.csv
