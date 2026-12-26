@@ -35,11 +35,9 @@ if ($colRes) {
 $designationExpr = in_array('designation', $cols, true)
   ? 'designation'
   : (in_array('role', $cols, true) ? 'role AS designation' : "'Member' AS designation");
-$householdExpr = in_array('household_no', $cols, true) ? 'household_no' : "'' AS household_no";
-$contactExpr = in_array('contact_no', $cols, true) ? 'contact_no' : "'' AS contact_no";
 
 $resProfiles = $conn->query(
-  "SELECT id, barangay_id, full_name, {$designationExpr}, sex, birth_date, purok, {$householdExpr}, {$contactExpr}
+  "SELECT id, barangay_id, full_name, {$designationExpr}, sex, birth_date, purok
    FROM brgysync_profiles
    ORDER BY full_name ASC"
 );
@@ -53,8 +51,6 @@ if ($resProfiles) {
       'sex' => (string)($row['sex'] ?? ''),
       'birth_date' => (string)($row['birth_date'] ?? ''),
       'purok' => (string)($row['purok'] ?? ''),
-      'household_no' => (string)($row['household_no'] ?? ''),
-      'contact_no' => (string)($row['contact_no'] ?? ''),
     ];
   }
 }
@@ -258,6 +254,101 @@ foreach ($barangays as $b) {
     </div>
   </div>
 
+  <div id="editProfileModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
+    <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
+        <h3 class="text-sm font-bold text-[#14532D]">Edit Resident</h3>
+        <button
+          type="button"
+          id="closeEditModal"
+          class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer shrink-0"
+        >
+          ×
+        </button>
+      </div>
+
+      <form id="editProfileForm" class="p-4 space-y-3 text-sm">
+        <input type="hidden" id="edit_id" name="id" />
+
+        <div>
+          <label for="edit_full_name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+          <input
+            type="text"
+            id="edit_full_name"
+            name="full_name"
+            required
+            class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit_designation" class="block text-xs font-semibold text-slate-700 mb-1">Designation</label>
+            <select
+              id="edit_designation"
+              name="designation"
+              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+            >
+              <option value="Member">Member</option>
+              <option value="Leader">Leader</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit_sex" class="block text-xs font-semibold text-slate-700 mb-1">Sex</label>
+            <select
+              id="edit_sex"
+              name="sex"
+              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+            >
+              <option value="">—</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit_birth_date" class="block text-xs font-semibold text-slate-700 mb-1">Birth Date</label>
+            <input
+              type="date"
+              id="edit_birth_date"
+              name="birth_date"
+              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+            />
+          </div>
+          <div>
+            <label for="edit_purok" class="block text-xs font-semibold text-slate-700 mb-1">Purok</label>
+            <input
+              type="text"
+              id="edit_purok"
+              name="purok"
+              placeholder="e.g. Purok - 1"
+              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="cancelEditBtn"
+            class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="saveEditBtn"
+            class="min-h-[38px] px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer"
+          >
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const CSRF_TOKEN = <?= json_encode($csrfToken, JSON_UNESCAPED_SLASHES) ?>;
     const MIN_MEMBERS = 10;
@@ -284,6 +375,9 @@ foreach ($barangays as $b) {
     const previewAddLink = document.getElementById('previewAddResidentLink');
     const openFullFolderBtn = document.getElementById('openFullFolderBtn');
     let previewPlaceId = null;
+
+    const editModal = document.getElementById('editProfileModal');
+    const editForm = document.getElementById('editProfileForm');
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -347,8 +441,6 @@ foreach ($barangays as $b) {
           p.designation,
           p.purok,
           p.sex,
-          p.household_no,
-          p.contact_no,
         ].join(' ');
         return matchesTokens(hay, tokens);
       });
@@ -527,10 +619,33 @@ foreach ($barangays as $b) {
       previewModal.classList.add('hidden');
     }
 
+    function openEditProfileModal(profileId) {
+      const profile = state.profiles.find((p) => Number(p.id) === Number(profileId));
+      if (!profile) return;
+
+      document.getElementById('edit_id').value = String(profile.id);
+      document.getElementById('edit_full_name').value = profile.full_name || '';
+      document.getElementById('edit_designation').value = profile.designation || 'Member';
+      document.getElementById('edit_sex').value = profile.sex || '';
+      document.getElementById('edit_birth_date').value = profile.birth_date || '';
+      document.getElementById('edit_purok').value = profile.purok || '';
+      editModal.classList.remove('hidden');
+    }
+
+    function closeEditProfileModal() {
+      editModal.classList.add('hidden');
+    }
+
     document.getElementById('closePreviewModal').addEventListener('click', closeFolderPreview);
     document.getElementById('cancelPreviewBtn').addEventListener('click', closeFolderPreview);
     previewModal.addEventListener('click', (e) => {
       if (e.target === previewModal) closeFolderPreview();
+    });
+
+    document.getElementById('closeEditModal').addEventListener('click', closeEditProfileModal);
+    document.getElementById('cancelEditBtn').addEventListener('click', closeEditProfileModal);
+    editModal.addEventListener('click', (e) => {
+      if (e.target === editModal) closeEditProfileModal();
     });
 
     openFullFolderBtn.addEventListener('click', () => {
@@ -574,22 +689,29 @@ foreach ($barangays as $b) {
                   </td>
                   <td class="px-4 py-3 text-slate-600">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
                   <td class="px-4 py-3 text-slate-700">${escapeHtml(p.purok || '—')}</td>
-                  <td class="px-4 py-3 text-slate-700 tabular-nums">${escapeHtml(p.household_no || '—')}</td>
-                  <td class="px-4 py-3 text-slate-700 tabular-nums">${escapeHtml(p.contact_no || '—')}</td>
                   <td class="no-print px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      data-delete-id="${escapeHtml(p.id)}"
-                      class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
-                    >
-                      Delete
-                    </button>
+                    <div class="inline-flex items-center gap-3">
+                      <button
+                        type="button"
+                        data-edit-id="${escapeHtml(p.id)}"
+                        class="text-xs font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        data-delete-id="${escapeHtml(p.id)}"
+                        class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               `;
             })
             .join('')
-        : `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No resident records in this folder yet.</td></tr>`;
+        : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No resident records in this folder yet.</td></tr>`;
 
       const mobileCardsHtml = allInPlace.length
         ? allInPlace
@@ -610,13 +732,22 @@ foreach ($barangays as $b) {
                   </div>
                   <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
                     <span>Purok: <strong class="text-slate-800">${escapeHtml(p.purok || '—')}</strong></span>
-                    <button
-                      type="button"
-                      data-delete-id="${escapeHtml(p.id)}"
-                      class="no-print font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
-                    >
-                      Delete
-                    </button>
+                    <div class="no-print inline-flex items-center gap-3">
+                      <button
+                        type="button"
+                        data-edit-id="${escapeHtml(p.id)}"
+                        class="font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        data-delete-id="${escapeHtml(p.id)}"
+                        class="font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               `;
@@ -655,8 +786,6 @@ foreach ($barangays as $b) {
                   <th class="px-4 py-3">Designation</th>
                   <th class="px-4 py-3">Sex / Birth Date</th>
                   <th class="px-4 py-3">Purok</th>
-                  <th class="px-4 py-3">Household No.</th>
-                  <th class="px-4 py-3">Contact No.</th>
                   <th class="no-print px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -747,10 +876,63 @@ foreach ($barangays as $b) {
         details.innerHTML = activePlace ? renderFolderTableHtml(activePlace) : '';
       }
 
+      details.querySelectorAll('[data-edit-id]').forEach((btn) => {
+        btn.addEventListener('click', () => openEditProfileModal(Number(btn.getAttribute('data-edit-id'))));
+      });
+
       details.querySelectorAll('[data-delete-id]').forEach((btn) => {
         btn.addEventListener('click', () => deleteProfile(Number(btn.getAttribute('data-delete-id'))));
       });
     }
+
+    editForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveEditBtn');
+      const payload = {
+        id: Number(document.getElementById('edit_id').value),
+        full_name: document.getElementById('edit_full_name').value.trim(),
+        designation: document.getElementById('edit_designation').value,
+        sex: document.getElementById('edit_sex').value,
+        birth_date: document.getElementById('edit_birth_date').value,
+        purok: document.getElementById('edit_purok').value.trim(),
+        csrf_token: CSRF_TOKEN,
+      };
+
+      saveBtn.disabled = true;
+      try {
+        const res = await fetch('api/update_profile.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || 'Failed to update record.');
+        }
+
+        const idx = state.profiles.findIndex((p) => Number(p.id) === Number(payload.id));
+        if (idx !== -1) {
+          state.profiles[idx] = {
+            ...state.profiles[idx],
+            full_name: payload.full_name,
+            designation: payload.designation,
+            sex: payload.sex,
+            birth_date: payload.birth_date,
+            purok: payload.purok,
+          };
+          state.profiles.sort((a, b) => a.full_name.localeCompare(b.full_name));
+          state.highlightedProfileId = payload.id;
+        }
+
+        closeEditProfileModal();
+        renderAll();
+        showToast('Resident record updated.');
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
 
     async function deleteProfile(id) {
       if (!confirm('Remove this resident record from the folder?')) return;
@@ -780,6 +962,7 @@ foreach ($barangays as $b) {
     searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         searchDropdown.classList.add('hidden');
+        closeEditProfileModal();
       }
     });
 
@@ -803,7 +986,7 @@ foreach ($barangays as $b) {
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const placeMap = Object.fromEntries(state.places.map((p) => [Number(p.id), p.name]));
-      const headers = ['Barangay', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok', 'Household No.', 'Contact No.'];
+      const headers = ['Barangay', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
       const lines = [headers.join(',')];
       state.profiles.forEach((p) => {
         const row = [
@@ -813,8 +996,6 @@ foreach ($barangays as $b) {
           p.sex,
           p.birth_date,
           p.purok,
-          p.household_no,
-          p.contact_no,
         ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
         lines.push(row.join(','));
       });
