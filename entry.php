@@ -57,6 +57,14 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
 </head>
 <body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
   <header class="sticky top-0 z-20 bg-[#DCECE2]/95 backdrop-blur border-b border-emerald-200/80">
+    <div class="w-full h-14 sm:h-16 overflow-hidden border-b border-emerald-300/80 bg-[#14532D]">
+    <img
+      src="Hugpong%20Surigao%20Green%20Banner.png"
+      alt="Hugpong Surigao Banner"
+      class="w-full h-full object-cover object-center scale-110"
+      onerror="this.parentElement.classList.add('hidden');"
+    />
+  </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="relative h-11 w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">

@@ -156,6 +156,14 @@ function navClass(bool $active): string {
 </head>
 <body class="min-h-screen text-slate-800 antialiased">
   <header class="no-print sticky top-0 z-20 bg-[#DCECE2]/92 backdrop-blur-md border-b border-emerald-200/80 shadow-xs">
+    <div class="w-full h-14 sm:h-16 overflow-hidden border-b border-emerald-300/80 bg-[#14532D]">
+    <img
+      src="Hugpong%20Surigao%20Green%20Banner.png"
+      alt="Hugpong Surigao Banner"
+      class="w-full h-full object-cover object-center scale-110"
+      onerror="this.parentElement.classList.add('hidden');"
+    />
+  </div>
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div class="relative h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
@@ -167,6 +175,7 @@ function navClass(bool $active): string {
           />
           <span class="hidden font-bold tracking-tight text-[#14532D] text-sm">BS</span>
         </div>
+        
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="font-bold text-sm sm:text-lg tracking-tight text-[#14532D] truncate">BrgySync Registry</h1>
