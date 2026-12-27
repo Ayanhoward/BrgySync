@@ -52,7 +52,8 @@ $fullName = trim((string)($data['full_name'] ?? ''));
 $designation = trim((string)($data['designation'] ?? ($data['role'] ?? 'Member')));
 $batchLabel = normalize_batch_label((string)($data['batch_label'] ?? 'Batch 1'));
 $sex = trim((string)($data['sex'] ?? ''));
-$birthDate = trim((string)($data['birth_date'] ?? ''));
+$birthDateRaw = trim((string)($data['birth_date'] ?? ''));
+$birthDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $birthDateRaw) ? $birthDateRaw : null;
 $purok = trim((string)($data['purok'] ?? ''));
 $allowNearDup = !empty($data['allow_near_duplicate']);
 
@@ -276,9 +277,27 @@ if (!$stmt) {
 }
 
 $stmt->bind_param($types, ...$params);
-if (!$stmt->execute()) {
+
+try {
+    $ok = $stmt->execute();
+} catch (mysqli_sql_exception $e) {
+    if ((int)$e->getCode() === 1062) {
+        http_response_code(409);
+        echo json_encode([
+            'ok' => false,
+            'duplicate' => true,
+            'error' => sprintf('Duplicate blocked: "%s" already exists in the registry.', $fullName),
+        ]);
+        exit;
+    }
     http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Failed to save resident profile.']);
+    echo json_encode(['ok' => false, 'error' => 'Failed to save resident profile: ' . $e->getMessage()]);
+    exit;
+}
+
+if (!$ok) {
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Failed to save resident profile: ' . $stmt->error]);
     exit;
 }
 
