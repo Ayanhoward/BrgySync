@@ -53,7 +53,6 @@ try {
             $dupBatch = 'Batch 1';
         }
         $dupBatchNum = preg_match('/(\d+)/', $dupBatch, $m) ? (int)$m[1] : 1;
-        $targetBatchNum = $dupBatchNum === 1 ? 1 : $dupBatchNum;
 
         $leaderName = '';
         $lFind = $conn->prepare(
@@ -65,17 +64,24 @@ try {
             $lFind->bind_param('i', $dupBarangayId);
             $lFind->execute();
             $res = $lFind->get_result();
+            $firstLeader = '';
             while ($lr = $res->fetch_assoc()) {
+                $rowLeader = trim((string)($lr['full_name'] ?? ''));
+                if ($rowLeader === '') {
+                    continue;
+                }
+                if ($firstLeader === '') {
+                    $firstLeader = $rowLeader;
+                }
                 $rowBatch = trim((string)($lr['batch_label'] ?? ''));
                 $rowNum = preg_match('/(\d+)/', $rowBatch, $rm) ? (int)$rm[1] : 0;
-                if ($rowBatch === 'Batch 1' && $targetBatchNum === 1) {
-                    $leaderName = (string)$lr['full_name'];
+                if (strcasecmp($rowBatch, $dupBatch) === 0 || ($rowNum > 0 && $rowNum === $dupBatchNum)) {
+                    $leaderName = $rowLeader;
                     break;
                 }
-                if ($rowBatch === $dupBatch || ($rowNum > 0 && $rowNum === $targetBatchNum)) {
-                    $leaderName = (string)$lr['full_name'];
-                    break;
-                }
+            }
+            if ($leaderName === '') {
+                $leaderName = $firstLeader;
             }
         }
 
@@ -165,6 +171,20 @@ try {
             exit;
         }
         throw new RuntimeException('ins execute failed: ' . $ins->error);
+    }
+
+    if ($role === 'leader') {
+        $syncSql = 'UPDATE brgysync_profiles
+                    SET listed_by_leader = ?
+                    WHERE barangay_id = ?
+                      AND batch_label = ?
+                      AND LOWER(role) = "member"
+                      AND (listed_by_leader IS NULL OR TRIM(listed_by_leader) = "" OR LOWER(TRIM(listed_by_leader)) = "unassigned")';
+        $syncStmt = $conn->prepare($syncSql);
+        if ($syncStmt) {
+            $syncStmt->bind_param('sis', $fullName, $barangayId, $batchLabel);
+            $syncStmt->execute();
+        }
     }
 
     echo json_encode([
