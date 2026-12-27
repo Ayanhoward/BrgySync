@@ -70,19 +70,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .login-bg-green {
-      background-color: #DCECE2;
+      background-color: #E7F3EC;
       background-image:
         linear-gradient(
           135deg,
-          rgba(220, 236, 226, 0.72) 0%,
-          rgba(198, 226, 208, 0.58) 52%,
-          rgba(220, 236, 226, 0.78) 100%
+          rgba(236, 246, 240, 0.46) 0%,
+          rgba(222, 239, 229, 0.34) 52%,
+          rgba(236, 246, 240, 0.50) 100%
         ),
-        url('signin.png');
+        url("signin.png");
       background-size: cover;
       background-position: right bottom;
       background-repeat: no-repeat;
       background-attachment: fixed;
+      filter: brightness(1.08) saturate(0.95);
     }
   </style>
 </head>
