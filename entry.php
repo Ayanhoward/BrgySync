@@ -70,7 +70,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
         </div>
         <div>
           <h1 class="font-bold text-base sm:text-lg tracking-tight text-[#14532D]">Registry & Resident Entry</h1>
-          <p class="text-xs text-slate-600">Create barangay folders and record resident profiles</p>
+          <p class="text-xs text-slate-600">Create barangay folders and record resident profiles by batch</p>
         </div>
       </div>
 
@@ -144,7 +144,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
     <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-4">
       <div>
         <h2 class="text-base font-bold text-[#14532D]">Resident Profiling Entry</h2>
-        <p class="text-xs text-slate-500">Normalized names and first/last name signatures are checked globally to prevent duplicate entries.</p>
+        <p class="text-xs text-slate-500">Assign a batch (Batch 1, Batch 2, ...) and leader. Duplicate names are checked globally.</p>
       </div>
 
       <form id="profileForm" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -156,6 +156,34 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
             required
             class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
           ></select>
+        </div>
+
+        <div>
+          <label for="batchSelect" class="block text-xs font-medium text-slate-700 mb-1">Batch</label>
+          <input
+            type="text"
+            id="batchSelect"
+            name="batch_label"
+            list="batchSuggestions"
+            value="Batch 1"
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          />
+          <datalist id="batchSuggestions">
+            <option value="Batch 1"></option>
+            <option value="Batch 2"></option>
+            <option value="Batch 3"></option>
+          </datalist>
+        </div>
+
+        <div>
+          <label for="listedByLeaderInput" class="block text-xs font-medium text-slate-700 mb-1">Batch Leader</label>
+          <input
+            type="text"
+            id="listedByLeaderInput"
+            name="listed_by_leader"
+            placeholder="e.g. March Michael Olbida"
+            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          />
         </div>
 
         <div>
@@ -247,12 +275,34 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-[#14532D]">Bulk Paste or Upload Resident Rows</h2>
-          <p class="text-xs text-slate-500">Upload a .xlsx, .csv, or .tsv file (3-column Full Name, Barangay, Gender or standard columns), or paste tab/comma-separated rows.</p>
+          <p class="text-xs text-slate-500">Upload a .xlsx, .csv, or .tsv file or paste rows under a chosen batch & leader.</p>
         </div>
         <span id="bulkRowsStatus" class="text-xs font-medium text-emerald-700"></span>
       </div>
 
       <form id="bulkProfilesForm" class="space-y-3" enctype="multipart/form-data">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label for="bulkBatchLabel" class="block text-xs font-semibold text-[#14532D] mb-1">Batch Label</label>
+            <input
+              type="text"
+              id="bulkBatchLabel"
+              list="batchSuggestions"
+              value="Batch 2"
+              class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+            />
+          </div>
+          <div>
+            <label for="bulkBatchLeader" class="block text-xs font-semibold text-[#14532D] mb-1">Batch Leader</label>
+            <input
+              type="text"
+              id="bulkBatchLeader"
+              placeholder="Leader name for duplicate attribution"
+              class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+            />
+          </div>
+        </div>
+
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg bg-[#F7FCF8] border border-emerald-200 p-3">
           <div class="flex-1">
             <label for="bulkProfilesFile" class="block text-xs font-semibold text-[#14532D] mb-1">
@@ -282,6 +332,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
 Dela Cruz, Marco Antonio	Amaga	Male"
           class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
         ></textarea>
+        <div id="entryBulkDuplicatesBox" class="hidden max-h-52 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/70 divide-y divide-rose-100 text-xs"></div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
             <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#166534]" />
@@ -419,7 +470,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
-        const err = new Error(data.error || 'Request failed.');
+        const err = new Error(data.alert || data.error || 'Request failed.');
         err.code = data.code || '';
         throw err;
       }
@@ -501,9 +552,15 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
     document.getElementById('profileForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const batchVal = document.getElementById('batchSelect').value.trim() || 'Batch 1';
+      const leaderVal = document.getElementById('listedByLeaderInput').value.trim();
+      const desigVal = document.getElementById('designationSelect').value;
       const payload = {
         barangay_id: Number(document.getElementById('barangaySelect').value),
-        designation: document.getElementById('designationSelect').value,
+        role: desigVal.toLowerCase(),
+        designation: desigVal,
+        batch_label: batchVal,
+        listed_by_leader: leaderVal,
         full_name: fullNameInput.value.trim(),
         sex: document.getElementById('sexSelect').value,
         birth_date: document.getElementById('birthDateInput').value,
@@ -511,19 +568,21 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         allow_near_duplicate: allowNearDuplicateCheckbox.checked,
       };
       try {
-        await apiRequest('api/save_profile.php', payload);
+        await apiRequest('api/add_profile.php', payload);
         if (!EXISTING_NAMES.some((n) => normalizeName(n) === normalizeName(payload.full_name))) {
           EXISTING_NAMES.push(payload.full_name);
           EXISTING_NAMES.sort((a, b) => a.localeCompare(b));
         }
         selectedPlaceId = Number(payload.barangay_id);
         document.getElementById('profileForm').reset();
+        document.getElementById('batchSelect').value = batchVal;
+        document.getElementById('listedByLeaderInput').value = leaderVal;
         nameHistoryBox.classList.add('hidden');
         nameHistoryBox.innerHTML = '';
         nearDuplicateWrap.classList.add('hidden');
         allowNearDuplicateCheckbox.checked = false;
         renderSelect();
-        showToast('Resident profile saved. Click "Barangays" to view it.');
+        showToast(`Resident saved under ${batchVal}. Click "Barangays" to view it.`);
       } catch (err) {
         if (err.code === 'NEAR_DUPLICATE') {
           nearDuplicateWrap.classList.remove('hidden');
@@ -534,6 +593,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
     document.getElementById('clearFormBtn').addEventListener('click', () => {
       document.getElementById('profileForm').reset();
+      document.getElementById('batchSelect').value = 'Batch 1';
       nameHistoryBox.classList.add('hidden');
       nameHistoryBox.innerHTML = '';
       nearDuplicateWrap.classList.add('hidden');
@@ -547,6 +607,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const uploadFileBtn = document.getElementById('uploadFileBtn');
     const bulkRowsStatus = document.getElementById('bulkRowsStatus');
     const bulkAllowNearDup = document.getElementById('bulkAllowNearDup');
+    const entryBulkDuplicatesBox = document.getElementById('entryBulkDuplicatesBox');
     let isImportingRows = false;
     let rowsPasteTimer = null;
 
@@ -559,13 +620,30 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       });
       EXISTING_NAMES.sort((a, b) => a.localeCompare(b));
 
+      const dups = Array.isArray(data.duplicates) ? data.duplicates : [];
+      if (dups.length) {
+        entryBulkDuplicatesBox.innerHTML = dups.map((d) => {
+          const holders = (d.matches || [])
+            .map((m) => `${escapeHtml(m.barangay_name)} · ${escapeHtml(m.batch_label || 'Batch 1')} · Leader: <strong>${escapeHtml(m.leader_name)}</strong>`)
+            .join(' | ');
+          return `
+            <div class="p-2.5">
+              <p class="font-semibold text-rose-900">Line ${d.line}: ${escapeHtml(d.full_name)} (${escapeHtml(d.type)} duplicate)</p>
+              <p class="text-rose-800">${holders || 'Existing match found'}</p>
+            </div>
+          `;
+        }).join('');
+        entryBulkDuplicatesBox.classList.remove('hidden');
+      } else {
+        entryBulkDuplicatesBox.classList.add('hidden');
+        entryBulkDuplicatesBox.innerHTML = '';
+      }
+
       const errors = Array.isArray(data.errors) ? data.errors : [];
-      const errCount = errors.length;
-      const sampleErr = errors.slice(0, 2).join(' | ');
-      bulkRowsStatus.textContent = `Imported ${data.imported_count ?? 0}, skipped ${data.skipped_count ?? 0}${errCount ? `, errors ${errCount}` : ''}`;
+      bulkRowsStatus.textContent = `Imported ${data.imported_count ?? 0}, skipped ${data.skipped_count ?? 0}${errors.length ? `, errors ${errors.length}` : ''}`;
       showToast(
-        `Imported ${data.imported_count ?? 0} resident(s), skipped ${data.skipped_count ?? 0}${errCount ? `, ${errCount} error(s)` : ''}${sampleErr ? ` — ${sampleErr}` : ''}.`,
-        errCount > 0 && (data.imported_count ?? 0) === 0
+        `Imported ${data.imported_count ?? 0} resident(s), skipped ${data.skipped_count ?? 0}${errors.length ? `, ${errors.length} duplicate/error notice(s)` : ''}.`,
+        errors.length > 0 && (data.imported_count ?? 0) === 0
       );
     }
 
@@ -579,6 +657,8 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       try {
         const data = await apiRequest('api/bulk_import_profiles.php', {
           raw_rows: text,
+          batch_label: document.getElementById('bulkBatchLabel').value.trim() || 'Batch 1',
+          batch_leader: document.getElementById('bulkBatchLeader').value.trim(),
           allow_near_duplicate: bulkAllowNearDup.checked,
         });
         bulkProfilesInput.value = '';
@@ -602,6 +682,8 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         const formData = new FormData();
         formData.append('import_file', file);
         formData.append('csrf_token', CSRF_TOKEN);
+        formData.append('batch_label', document.getElementById('bulkBatchLabel').value.trim() || 'Batch 1');
+        formData.append('batch_leader', document.getElementById('bulkBatchLeader').value.trim());
         formData.append('allow_near_duplicate', bulkAllowNearDup.checked ? '1' : '0');
 
         const res = await fetch('api/bulk_import_profiles.php', {

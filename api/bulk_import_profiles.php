@@ -198,29 +198,26 @@ function parse_delimited_rows(string $raw): array {
 }
 
 try {
-  $contentType = (string)(
-    $_SERVER['CONTENT_TYPE']
-    ?? $_SERVER['HTTP_CONTENT_TYPE']
-    ?? ''
-  );
+  $contentType = (string)($_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? '');
   $hasUploadedFile = !empty($_FILES['import_file']);
   $isMultipart = $hasUploadedFile || stripos($contentType, 'multipart/form-data') !== false;
 
   $csrf = '';
   $allowNearDup = false;
+  $batchLabel = 'Batch 1';
+  $batchLeader = '';
   $rows = [];
 
   if ($isMultipart) {
     $csrf = (string)($_POST['csrf_token'] ?? '');
     $allowNearDup = (string)($_POST['allow_near_duplicate'] ?? '0') === '1';
+    $batchLabel = clean_cell((string)($_POST['batch_label'] ?? 'Batch 1')) ?: 'Batch 1';
+    $batchLeader = clean_cell((string)($_POST['batch_leader'] ?? ''));
 
     if (!$hasUploadedFile) {
       ob_end_clean();
       http_response_code(400);
-      echo json_encode([
-        'ok' => false,
-        'error' => 'No file received. Check upload_max_filesize and post_max_size in php.ini.',
-      ]);
+      echo json_encode(['ok' => false, 'error' => 'No file received. Check upload_max_filesize and post_max_size in php.ini.']);
       exit;
     }
 
@@ -239,8 +236,7 @@ try {
     if ($ext === 'xlsx') {
       $rows = parse_xlsx_rows($tmpPath);
     } elseif ($ext === 'csv' || $ext === 'tsv') {
-      $content = (string)file_get_contents($tmpPath);
-      $rows = parse_delimited_rows($content);
+      $rows = parse_delimited_rows((string)file_get_contents($tmpPath));
     } else {
       ob_end_clean();
       http_response_code(400);
@@ -258,8 +254,9 @@ try {
     }
     $csrf = (string)($input['csrf_token'] ?? '');
     $allowNearDup = !empty($input['allow_near_duplicate']);
-    $rawRows = (string)($input['raw_rows'] ?? '');
-    $rows = parse_delimited_rows($rawRows);
+    $batchLabel = clean_cell((string)($input['batch_label'] ?? 'Batch 1')) ?: 'Batch 1';
+    $batchLeader = clean_cell((string)($input['batch_leader'] ?? ''));
+    $rows = parse_delimited_rows((string)($input['raw_rows'] ?? ''));
   }
 
   if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csrf)) {
@@ -277,11 +274,13 @@ try {
   }
 
   $barangayMap = [];
+  $barangayNames = [];
   $resBrgy = $conn->query('SELECT id, name FROM barangays');
   if ($resBrgy) {
     while ($b = $resBrgy->fetch_assoc()) {
       $bid = (int)$b['id'];
       $rawName = clean_cell((string)$b['name']);
+      $barangayNames[$bid] = $rawName;
       $barangayMap[strtolower($rawName)] = $bid;
       $normKey = brgy_lookup_key($rawName);
       if ($normKey !== '') {
@@ -290,22 +289,75 @@ try {
     }
   }
 
+  $cols = [];
+  $colRes = $conn->query('SHOW COLUMNS FROM brgysync_profiles');
+  if ($colRes) {
+    while ($c = $colRes->fetch_assoc()) {
+      $cols[] = $c['Field'];
+    }
+  }
+  $hasBatchCol = in_array('batch_label', $cols, true);
+  $hasLeaderCol = in_array('listed_by_leader', $cols, true);
+  $desigCol = in_array('designation', $cols, true) ? 'designation' : 'role';
+
+  $leadersByBarangay = [];
+  $resLeaders = $conn->query(
+    "SELECT barangay_id, full_name FROM brgysync_profiles WHERE LOWER(TRIM({$desigCol})) = 'leader' ORDER BY id ASC"
+  );
+  if ($resLeaders) {
+    while ($lr = $resLeaders->fetch_assoc()) {
+      $bid = (int)$lr['barangay_id'];
+      if (!isset($leadersByBarangay[$bid])) {
+        $leadersByBarangay[$bid] = (string)$lr['full_name'];
+      }
+    }
+  }
+
+  $selectBatch = $hasBatchCol ? ', batch_label' : '';
+  $selectLeader = $hasLeaderCol ? ', listed_by_leader' : '';
+
   $existingNorms = [];
   $existingSigs = [];
+  $existingByNorm = [];
+  $existingBySig = [];
   $folderCounts = [];
-  $resProf = $conn->query('SELECT barangay_id, full_name, designation FROM brgysync_profiles');
+  $resProf = $conn->query("SELECT barangay_id, full_name, {$desigCol} AS designation{$selectBatch}{$selectLeader} FROM brgysync_profiles");
   if ($resProf) {
     while ($p = $resProf->fetch_assoc()) {
       $bid = (int)$p['barangay_id'];
       $fname = (string)$p['full_name'];
       $desig = (string)$p['designation'];
-      $existingNorms[norm_name_key($fname)] = true;
+      $rowBatch = (string)($p['batch_label'] ?? 'Batch 1');
+      $rowLeader = trim((string)($p['listed_by_leader'] ?? ''));
+      if ($rowLeader === '') {
+        $rowLeader = $leadersByBarangay[$bid] ?? 'Unassigned';
+      }
+
+      $norm = norm_name_key($fname);
       $sig = name_sig_key($fname);
-      if ($sig !== '') $existingSigs[$sig] = true;
+
+      $meta = [
+        'barangay_id' => $bid,
+        'barangay_name' => $barangayNames[$bid] ?? 'Unknown',
+        'batch_label' => $rowBatch,
+        'full_name' => $fname,
+        'designation' => $desig,
+        'leader_name' => $rowLeader,
+      ];
+
+      if ($norm !== '') {
+        $existingNorms[$norm] = true;
+        $existingByNorm[$norm][] = $meta;
+      }
+      if ($sig !== '') {
+        $existingSigs[$sig] = true;
+        $existingBySig[$sig][] = $meta;
+      }
+
       if (!isset($folderCounts[$bid])) {
         $folderCounts[$bid] = ['Leader' => 0, 'Member' => 0];
       }
-      if ($desig === 'Leader') {
+      if (strcasecmp($desig, 'leader') === 0) {
         $folderCounts[$bid]['Leader']++;
       } else {
         $folderCounts[$bid]['Member']++;
@@ -313,10 +365,17 @@ try {
     }
   }
 
-  $stmt = $conn->prepare(
-    'INSERT INTO brgysync_profiles (barangay_id, full_name, norm_name, designation, sex, birth_date, purok)
-     VALUES (?, ?, ?, ?, ?, ?, ?)'
-  );
+  if ($hasBatchCol && $hasLeaderCol) {
+    $stmt = $conn->prepare(
+      "INSERT INTO brgysync_profiles (barangay_id, full_name, norm_name, {$desigCol}, batch_label, listed_by_leader, sex, birth_date, purok)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    );
+  } else {
+    $stmt = $conn->prepare(
+      "INSERT INTO brgysync_profiles (barangay_id, full_name, norm_name, {$desigCol}, sex, birth_date, purok)
+       VALUES (?, ?, ?, ?, ?, ?, ?)"
+    );
+  }
   if (!$stmt) {
     throw new RuntimeException('Prepare failed: ' . $conn->error);
   }
@@ -342,6 +401,7 @@ try {
   }
 
   $imported = [];
+  $duplicates = [];
   $importedCount = 0;
   $skippedCount = 0;
   $errors = [];
@@ -391,11 +451,39 @@ try {
 
     if (isset($existingNorms[$norm])) {
       $skippedCount++;
+      $matches = $existingByNorm[$norm] ?? [];
+      $holders = array_map(
+        static fn($m) => "{$m['barangay_name']} · {$m['batch_label']} (Leader: {$m['leader_name']})",
+        $matches
+      );
+      $duplicates[] = [
+        'line' => $lineNo,
+        'type' => 'exact',
+        'full_name' => $fullName,
+        'barangay_name' => $brgyName,
+        'batch_label' => $batchLabel,
+        'matches' => $matches,
+      ];
+      $errors[] = "Row {$lineNo}: duplicate {$fullName} — already under " . implode(', ', $holders) . '.';
       continue;
     }
+
     if (!$allowNearDup && $sig !== '' && isset($existingSigs[$sig])) {
       $skippedCount++;
-      $errors[] = "Row {$lineNo}: near-duplicate skipped for {$fullName}.";
+      $matches = $existingBySig[$sig] ?? [];
+      $holders = array_map(
+        static fn($m) => "{$m['barangay_name']} · {$m['batch_label']} (Leader: {$m['leader_name']})",
+        $matches
+      );
+      $duplicates[] = [
+        'line' => $lineNo,
+        'type' => 'near',
+        'full_name' => $fullName,
+        'barangay_name' => $brgyName,
+        'batch_label' => $batchLabel,
+        'matches' => $matches,
+      ];
+      $errors[] = "Row {$lineNo}: near-duplicate {$fullName} — matches " . implode(', ', $holders) . '.';
       continue;
     }
 
@@ -406,16 +494,15 @@ try {
       continue;
     }
 
-    $stmt->bind_param(
-      'issssss',
-      $bid,
-      $fullName,
-      $norm,
-      $designation,
-      $sex,
-      $birthDate,
-      $purok
-    );
+    $rowLeader = $batchLeader !== ''
+      ? $batchLeader
+      : ($designation === 'Leader' ? $fullName : ($leadersByBarangay[$bid] ?? 'Unassigned'));
+
+    if ($hasBatchCol && $hasLeaderCol) {
+      $stmt->bind_param('issssssss', $bid, $fullName, $norm, $designation, $batchLabel, $rowLeader, $sex, $birthDate, $purok);
+    } else {
+      $stmt->bind_param('issssss', $bid, $fullName, $norm, $designation, $sex, $birthDate, $purok);
+    }
 
     if (!$stmt->execute()) {
       if ($conn->errno === 1062) {
@@ -426,15 +513,27 @@ try {
       continue;
     }
 
+    $meta = [
+      'barangay_id' => $bid,
+      'barangay_name' => $barangayNames[$bid] ?? $brgyName,
+      'batch_label' => $batchLabel,
+      'full_name' => $fullName,
+      'designation' => $designation,
+      'leader_name' => $rowLeader,
+    ];
     $existingNorms[$norm] = true;
-    if ($sig !== '') $existingSigs[$sig] = true;
+    $existingByNorm[$norm][] = $meta;
+    if ($sig !== '') {
+      $existingSigs[$sig] = true;
+      $existingBySig[$sig][] = $meta;
+    }
     if (!isset($folderCounts[$bid])) {
       $folderCounts[$bid] = ['Leader' => 0, 'Member' => 0];
     }
     $folderCounts[$bid][$designation] = ($folderCounts[$bid][$designation] ?? 0) + 1;
 
     $importedCount++;
-    $imported[] = ['full_name' => $fullName, 'barangay_id' => $bid];
+    $imported[] = ['full_name' => $fullName, 'barangay_id' => $bid, 'batch_label' => $batchLabel];
   }
 
   $stmt->close();
@@ -445,6 +544,7 @@ try {
     'imported_count' => $importedCount,
     'skipped_count' => $skippedCount,
     'imported' => $imported,
+    'duplicates' => $duplicates,
     'errors' => $errors,
   ]);
 } catch (Throwable $e) {

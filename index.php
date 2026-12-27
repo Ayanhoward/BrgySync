@@ -42,9 +42,11 @@ if ($colRes) {
 $designationExpr = in_array('designation', $cols, true)
   ? 'designation'
   : (in_array('role', $cols, true) ? 'role AS designation' : "'Member' AS designation");
+$batchExpr = in_array('batch_label', $cols, true) ? 'batch_label' : "'Batch 1' AS batch_label";
+$leaderExpr = in_array('listed_by_leader', $cols, true) ? 'listed_by_leader' : "'' AS listed_by_leader";
 
 $resProfiles = $conn->query(
-  "SELECT id, barangay_id, full_name, {$designationExpr}, sex, birth_date, purok
+  "SELECT id, barangay_id, full_name, {$designationExpr}, {$batchExpr}, {$leaderExpr}, sex, birth_date, purok
    FROM brgysync_profiles
    ORDER BY full_name ASC"
 );
@@ -55,6 +57,8 @@ if ($resProfiles) {
       'barangay_id' => (int)$row['barangay_id'],
       'full_name' => (string)$row['full_name'],
       'designation' => (string)($row['designation'] ?? 'Member'),
+      'batch_label' => (string)($row['batch_label'] ?? 'Batch 1'),
+      'listed_by_leader' => (string)($row['listed_by_leader'] ?? ''),
       'sex' => (string)($row['sex'] ?? ''),
       'birth_date' => (string)($row['birth_date'] ?? ''),
       'purok' => (string)($row['purok'] ?? ''),
@@ -141,6 +145,9 @@ function navClass(bool $active): string {
     button:active, a.rounded-lg:active {
       transform: translateY(1px);
     }
+    [data-profile-row-id] {
+      scroll-margin-top: 7.5rem;
+    }
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; }
@@ -177,6 +184,13 @@ function navClass(bool $active): string {
           <?= htmlspecialchars($adminName) ?>
         </span>
         <?php if ($page === 'barangays'): ?>
+          <button
+            type="button"
+            id="openBulkImportBtn"
+            class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white transition cursor-pointer"
+          >
+            Import Batch
+          </button>
           <button
             type="button"
             id="exportCsvBtn"
@@ -217,7 +231,7 @@ function navClass(bool $active): string {
         <div class="space-y-1.5 max-w-2xl">
           <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D]">Welcome to BrgySync</h2>
           <p class="text-xs sm:text-sm text-slate-600">
-            Manage multi-barangay resident records for the Municipality of Barobo with global duplicate prevention, leader caps, and fast folder browsing.
+            Manage multi-barangay resident records for the Municipality of Barobo with global duplicate prevention, per-batch quotas, and fast folder browsing.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -263,12 +277,12 @@ function navClass(bool $active): string {
                 <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned Leaders</p>
                   <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
-                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Per batch / folder</p>
                 </div>
                 <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Members</p>
                   <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
-                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per leader</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Min 10 / Max 15 per batch</p>
                 </div>
               </div>
 
@@ -281,12 +295,12 @@ function navClass(bool $active): string {
                 <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Folder Leader</p>
                   <p id="kpiFolderLeader" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">Unassigned</p>
-                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">1 leader cap per place</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Per batch / folder</p>
                 </div>
                 <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Quota Status</p>
                   <p id="kpiFolderQuota" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">—</p>
-                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Target: 10–15 members</p>
+                  <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Target: 10–15 per batch</p>
                 </div>
               </div>
             </div>
@@ -329,7 +343,7 @@ function navClass(bool $active): string {
 
           <div class="mt-1">
             <p id="kpiActiveName" class="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D] truncate">—</p>
-            <p id="kpiActiveCap" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 / 15 members</p>
+            <p id="kpiActiveCap" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 members</p>
           </div>
 
           <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
@@ -356,8 +370,8 @@ function navClass(bool $active): string {
             <p class="text-xs text-slate-600">Normalized names and first/last name signatures are checked globally across all barangays to block duplicate resident records.</p>
           </div>
           <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
-            <h3 class="text-sm font-bold text-[#14532D]">Leader & Member Quotas</h3>
-            <p class="text-xs text-slate-600">Each barangay folder tracks 1 assigned leader and a target quota of 10 minimum to 15 maximum members.</p>
+            <h3 class="text-sm font-bold text-[#14532D]">Per-Batch Quotas</h3>
+            <p class="text-xs text-slate-600">Every batch inside a barangay folder tracks its own leader and 10 minimum to 15 maximum member quota.</p>
           </div>
           <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
             <h3 class="text-sm font-bold text-[#14532D]">Fast Search & Exports</h3>
@@ -378,7 +392,7 @@ function navClass(bool $active): string {
                 id="folderSearch"
                 type="text"
                 autocomplete="off"
-                placeholder="Search name, purok, designation..."
+                placeholder="Search name, purok, designation, batch..."
                 class="w-full min-h-[42px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
               />
               <div
@@ -397,7 +411,7 @@ function navClass(bool $active): string {
         </div>
 
         <div id="foldersGrid" class="no-print grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"></div>
-        <div id="folderDetailsContainer" class="space-y-4 scroll-mt-24"></div>
+        <div id="folderDetailsContainer" class="space-y-4 scroll-mt-28"></div>
       </section>
     <?php endif; ?>
   </main>
@@ -408,7 +422,7 @@ function navClass(bool $active): string {
         <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
           <div class="min-w-0 pr-2">
             <h3 id="previewFolderTitle" class="text-sm font-bold text-[#14532D] truncate">Folder Preview</h3>
-            <p id="previewFolderMeta" class="text-[11px] text-slate-600 truncate">0 / 15 members</p>
+            <p id="previewFolderMeta" class="text-[11px] text-slate-600 truncate">0 members</p>
           </div>
           <button
             type="button"
@@ -543,6 +557,72 @@ function navClass(bool $active): string {
         </form>
       </div>
     </div>
+
+    <div id="bulkImportModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
+      <div class="w-full max-w-2xl rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
+          <div>
+            <h3 class="text-sm font-bold text-[#14532D]">Import Another Batch</h3>
+            <p class="text-[11px] text-slate-600">Select Batch 1, Batch 2, ... and leader, then paste rows or upload .csv / .tsv / .xlsx</p>
+          </div>
+          <button type="button" id="closeBulkImportBtn" class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer">×</button>
+        </div>
+
+        <form id="bulkImportForm" class="p-4 space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label for="bulkBarangaySelect" class="block text-xs font-semibold text-slate-700 mb-1">Barangay</label>
+              <select id="bulkBarangaySelect" class="w-full rounded-lg border border-emerald-200 bg-[#F7FCF8] px-2.5 py-1.5 text-xs font-semibold text-[#14532D]"></select>
+            </div>
+            <div>
+              <label for="bulkBatchLabelInput" class="block text-xs font-semibold text-slate-700 mb-1">Batch</label>
+              <input id="bulkBatchLabelInput" type="text" list="modalBatchList" value="Batch 2" class="w-full rounded-lg border border-emerald-200 bg-[#F7FCF8] px-2.5 py-1.5 text-xs text-slate-800" />
+              <datalist id="modalBatchList">
+                <option value="Batch 1"></option>
+                <option value="Batch 2"></option>
+                <option value="Batch 3"></option>
+              </datalist>
+            </div>
+            <div>
+              <label for="bulkBatchLeaderInput" class="block text-xs font-semibold text-slate-700 mb-1">Leader</label>
+              <input id="bulkBatchLeaderInput" type="text" placeholder="Leader for this batch" class="w-full rounded-lg border border-emerald-200 bg-[#F7FCF8] px-2.5 py-1.5 text-xs text-slate-800" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <input
+              type="file"
+              id="bulkImportFile"
+              accept=".csv,.tsv,.xlsx"
+              class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border file:border-emerald-300 file:bg-[#F4FBF6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#14532D]"
+            />
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer shrink-0">
+              <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#166534]" />
+              Allow near-name matches
+            </label>
+          </div>
+
+          <textarea
+            id="bulkRawRows"
+            rows="6"
+            placeholder="Juan Dela Cruz | Member | Male | 1998-05-12 | Purok - 1
+Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
+            class="w-full rounded-lg border border-emerald-200 bg-[#F7FCF8] p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+          ></textarea>
+
+          <div id="bulkDuplicatesBox" class="hidden max-h-56 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/70 divide-y divide-rose-100 text-xs"></div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="cancelBulkImportBtn" class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer">
+              Close
+            </button>
+            <button type="submit" id="submitBulkImportBtn" class="min-h-[38px] px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer">
+              Run Batch Import
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   <?php endif; ?>
 
   <script>
@@ -571,9 +651,36 @@ function navClass(bool $active): string {
       activePlaceId: initialActiveId,
       highlightedProfileId: null,
       expandAll: false,
+      batchFilter: 'all',
     };
 
     let kpiSlide = 0;
+
+    function getBatchQuotaMeta(memberCount) {
+      const pct = Math.min(100, Math.round((memberCount / MAX_MEMBERS) * 100));
+      if (memberCount < MIN_MEMBERS) {
+        return {
+          pct,
+          status: `Min ${MIN_MEMBERS} (need ${MIN_MEMBERS - memberCount})`,
+          badgeCls: 'bg-amber-50 border-amber-300 text-amber-800',
+          barCls: 'bg-amber-500',
+        };
+      }
+      if (memberCount >= MAX_MEMBERS) {
+        return {
+          pct: 100,
+          status: `Max ${MAX_MEMBERS}/${MAX_MEMBERS}`,
+          badgeCls: 'bg-rose-50 border-rose-300 text-rose-800',
+          barCls: 'bg-rose-600',
+        };
+      }
+      return {
+        pct,
+        status: `Quota Met (${MIN_MEMBERS}–${MAX_MEMBERS})`,
+        badgeCls: 'bg-emerald-50 border-emerald-300 text-[#14532D]',
+        barCls: 'bg-[#166534]',
+      };
+    }
 
     function setKpiSlide(next) {
       const kpiTrack = document.getElementById('kpiCarouselTrack');
@@ -660,7 +767,7 @@ function navClass(bool $active): string {
       document.getElementById('kpiLeaders').textContent = String(totalLeaders);
       document.getElementById('kpiMembers').textContent = String(totalMembersOnly);
       document.getElementById('kpiActiveName').textContent = activePlace ? activePlace.name : '—';
-      document.getElementById('kpiActiveCap').textContent = `${activeMemberCount} / ${MAX_MEMBERS} members`;
+      document.getElementById('kpiActiveCap').textContent = `${activeMemberCount} members`;
       document.getElementById('kpiActiveIndex').textContent = state.places.length
         ? `${safeIdx + 1}/${state.places.length}`
         : '0/0';
@@ -799,13 +906,42 @@ function navClass(bool $active): string {
       const editModal = document.getElementById('editProfileModal');
       const editForm = document.getElementById('editProfileForm');
 
+      const bulkModal = document.getElementById('bulkImportModal');
+      const bulkForm = document.getElementById('bulkImportForm');
+      const bulkSelect = document.getElementById('bulkBarangaySelect');
+      const bulkBatchLabelInput = document.getElementById('bulkBatchLabelInput');
+      const bulkBatchLeaderInput = document.getElementById('bulkBatchLeaderInput');
+      const bulkFile = document.getElementById('bulkImportFile');
+      const bulkTextarea = document.getElementById('bulkRawRows');
+      const bulkNearDup = document.getElementById('bulkAllowNearDup');
+      const bulkDupBox = document.getElementById('bulkDuplicatesBox');
+
       function escapeHtml(value) {
         return String(value ?? '')
-          .replace(/&/g, '\u0026amp;')
-          .replace(/</g, '\u0026lt;')
-          .replace(/>/g, '\u0026gt;')
-          .replace(/"/g, '\u0026quot;')
-          .replace(/'/g, '\u0026#39;');
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getBatchLabel(profile) {
+        return (profile?.batch_label || 'Batch 1').trim() || 'Batch 1';
+      }
+
+      function getBatchLeader(rows, fallbackLeader) {
+        const designated = rows.find((r) => (r.designation || '').toLowerCase() === 'leader');
+        if (designated) return designated.full_name;
+        const attributed = rows.find((r) => String(r.listed_by_leader || '').trim() !== '');
+        return attributed ? String(attributed.listed_by_leader).trim() : (fallbackLeader || 'Unassigned');
+      }
+
+      function resolveProfileBatchLeader(profile) {
+        const batch = getBatchLabel(profile);
+        const batchRows = state.profiles.filter(
+          (r) => Number(r.barangay_id) === Number(profile.barangay_id) && getBatchLabel(r) === batch
+        );
+        return getBatchLeader(batchRows, 'Unassigned');
       }
 
       function normalizeText(value) {
@@ -855,10 +991,14 @@ function navClass(bool $active): string {
         if (!tokens.length) return [];
         return state.profiles.filter((p) => {
           const brgyName = placeMapById.get(Number(p.barangay_id)) || '';
+          const batchLeader = resolveProfileBatchLeader(p);
           const hay = [
             p.full_name,
             brgyName,
             p.designation,
+            p.batch_label,
+            p.listed_by_leader,
+            batchLeader,
             p.purok,
             p.sex,
           ].join(' ');
@@ -935,19 +1075,21 @@ function navClass(bool $active): string {
           <div class="divide-y divide-emerald-50">
             ${matches.map((p) => {
               const brgyName = placeMapById.get(Number(p.barangay_id)) || 'Folder';
+              const batch = getBatchLabel(p);
+              const batchLeader = resolveProfileBatchLeader(p);
               return `
                 <button
                   type="button"
                   data-select-profile-id="${p.id}"
                   data-select-barangay-id="${p.barangay_id}"
+                  data-select-batch="${escapeHtml(batch)}"
                   data-select-name="${escapeHtml(p.full_name)}"
                   class="w-full text-left px-3 py-2.5 hover:bg-[#F4FBF6] flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <div class="min-w-0">
                     <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(p.full_name)}</p>
-                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(brgyName)} · ${escapeHtml(p.designation || 'Member')}${p.purok ? ` · ${escapeHtml(p.purok)}` : ''}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(brgyName)} · ${escapeHtml(batch)} · Leader: <span class="font-medium text-[#14532D]">${escapeHtml(batchLeader)}</span> · ${escapeHtml(p.designation || 'Member')}</p>
                   </div>
-                  <span class="shrink-0 text-[11px] font-semibold text-[#166534]">Open</span>
                 </button>
               `;
             }).join('')}
@@ -956,29 +1098,77 @@ function navClass(bool $active): string {
         positionMobileDropdown();
         searchDropdown.classList.remove('hidden');
 
-        searchDropdown.querySelectorAll('[data-select-profile-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const profileId = Number(btn.getAttribute('data-select-profile-id'));
-            const barangayId = Number(btn.getAttribute('data-select-barangay-id'));
-            const fullName = btn.getAttribute('data-select-name') || '';
-            saveSearchHistory(fullName);
-            state.activePlaceId = barangayId;
-            persistActiveFolder();
-            state.highlightedProfileId = profileId;
-            state.expandAll = false;
-            document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
-            searchDropdown.classList.add('hidden');
-            renderAll();
+        let searchScrollRafId = null;
 
-            requestAnimationFrame(() => {
-              const targetEl = document.querySelector(`[data-profile-row-id="${profileId}"]:not(.hidden)`)
-                || document.querySelector(`[data-profile-row-id="${profileId}"]`);
-              if (targetEl) {
-                targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
-            });
+      function glideWindowToY(targetY, duration = 600) {
+        if (searchScrollRafId !== null) {
+          cancelAnimationFrame(searchScrollRafId);
+          searchScrollRafId = null;
+        }
+
+        const startY = window.scrollY;
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const endY = Math.max(0, Math.min(targetY, maxY));
+        const distance = endY - startY;
+
+        if (Math.abs(distance) < 2) return;
+
+        const startTime = performance.now();
+        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+        const tick = (now) => {
+          const progress = Math.min(1, (now - startTime) / duration);
+          window.scrollTo({ top: Math.round(startY + distance * easeOutCubic(progress)), behavior: 'auto' });
+
+          if (progress < 1) {
+            searchScrollRafId = requestAnimationFrame(tick);
+          } else {
+            searchScrollRafId = null;
+          }
+        };
+
+        searchScrollRafId = requestAnimationFrame(tick);
+      }
+
+      searchDropdown.querySelectorAll('[data-select-profile-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const profileId = Number(btn.getAttribute('data-select-profile-id'));
+          const barangayId = Number(btn.getAttribute('data-select-barangay-id'));
+          const batch = btn.getAttribute('data-select-batch') || 'Batch 1';
+          const fullName = btn.getAttribute('data-select-name') || '';
+
+          saveSearchHistory(fullName);
+          state.activePlaceId = barangayId;
+          persistActiveFolder();
+          state.highlightedProfileId = profileId;
+          if (!state.expandAll) {
+            state.batchFilter = batch;
+          }
+
+          searchDropdown.classList.add('hidden');
+          renderAll();
+
+          const scrollToTarget = (duration = 600) => {
+            const header = document.querySelector('header');
+            const headerHeight = header ? header.getBoundingClientRect().height : 112;
+            const candidates = Array.from(
+              document.querySelectorAll(`#folderDetailsContainer [data-profile-row-id="${profileId}"]`)
+            );
+            const visibleRow = candidates.find((el) => el.getBoundingClientRect().height > 0);
+            const target = visibleRow || document.getElementById('folderDetailsContainer');
+            if (!target) return;
+
+            const rect = target.getBoundingClientRect();
+            const y = rect.top + window.scrollY - headerHeight - 20;
+            glideWindowToY(Math.max(0, y), duration);
+          };
+
+          requestAnimationFrame(() => {
+            scrollToTarget(600);
+            setTimeout(() => scrollToTarget(350), 140);
           });
         });
+      });
       }
 
       function showToast(message, isError = false) {
@@ -1001,17 +1191,11 @@ function navClass(bool $active): string {
 
         previewPlaceId = targetId;
         const members = state.profiles.filter((r) => Number(r.barangay_id) === targetId);
-        const leader = members.find((r) => (r.designation || '').toLowerCase() === 'leader');
         const membersOnly = members.filter((r) => (r.designation || '').toLowerCase() !== 'leader');
-
-        const statusText = membersOnly.length < MIN_MEMBERS
-          ? `Need ${MIN_MEMBERS - membersOnly.length} more (min ${MIN_MEMBERS})`
-          : membersOnly.length >= MAX_MEMBERS
-            ? `Max reached (${MAX_MEMBERS}/${MAX_MEMBERS})`
-            : `Meets min (${MIN_MEMBERS}–${MAX_MEMBERS})`;
+        const batches = [...new Set(members.map((r) => getBatchLabel(r)))];
 
         previewTitle.textContent = `${place.name} Folder`;
-        previewMeta.textContent = `${membersOnly.length} / ${MAX_MEMBERS} members • ${statusText} • Leader: ${leader ? leader.full_name : 'Unassigned'}`;
+        previewMeta.textContent = `${membersOnly.length} members • ${batches.length || 1} batch(es) • ${MIN_MEMBERS}–${MAX_MEMBERS} per batch`;
         previewAddLink.href = `entry.php?barangay_id=${targetId}`;
 
         if (!members.length) {
@@ -1022,7 +1206,10 @@ function navClass(bool $active): string {
           previewList.innerHTML = shown
             .map((m) => `
               <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-[#F7FCF8] px-3 py-2">
-                <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(m.full_name)}</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-medium text-slate-800 truncate">${escapeHtml(m.full_name)}</p>
+                  <p class="text-[10px] text-slate-500 truncate">${escapeHtml(getBatchLabel(m))} · Leader: ${escapeHtml(resolveProfileBatchLeader(m))}</p>
+                </div>
                 <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   (m.designation || '').toLowerCase() === 'leader'
                     ? 'bg-emerald-100 text-[#14532D]'
@@ -1057,6 +1244,26 @@ function navClass(bool $active): string {
         editModal.classList.add('hidden');
       }
 
+      function openBulkModal() {
+        const targetId = Number(state.activePlaceId || (state.places[0]?.id ?? 0));
+        bulkSelect.innerHTML = state.places
+          .map((p) => `<option value="${Number(p.id)}">${escapeHtml(p.name)}</option>`)
+          .join('');
+        bulkSelect.value = String(targetId);
+
+        const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === targetId);
+        const existingBatches = [...new Set(folderRows.map((r) => getBatchLabel(r)))];
+        const nextNum = existingBatches.length ? existingBatches.length + 1 : 1;
+        bulkBatchLabelInput.value = `Batch ${nextNum}`;
+
+        const folderLeader = folderRows.find((r) => (r.designation || '').toLowerCase() === 'leader');
+        bulkBatchLeaderInput.value = folderLeader?.full_name || '';
+
+        bulkDupBox.classList.add('hidden');
+        bulkDupBox.innerHTML = '';
+        bulkModal.classList.remove('hidden');
+      }
+
       document.getElementById('closePreviewModal').addEventListener('click', closeFolderPreview);
       document.getElementById('cancelPreviewBtn').addEventListener('click', closeFolderPreview);
       previewModal.addEventListener('click', (e) => {
@@ -1069,9 +1276,92 @@ function navClass(bool $active): string {
         if (e.target === editModal) closeEditProfileModal();
       });
 
+      document.getElementById('openBulkImportBtn')?.addEventListener('click', openBulkModal);
+      document.getElementById('closeBulkImportBtn')?.addEventListener('click', () => bulkModal.classList.add('hidden'));
+      document.getElementById('cancelBulkImportBtn')?.addEventListener('click', () => bulkModal.classList.add('hidden'));
+      bulkModal?.addEventListener('click', (e) => { if (e.target === bulkModal) bulkModal.classList.add('hidden'); });
+
+      bulkForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitBulkImportBtn');
+        const brgyName = bulkSelect.options[bulkSelect.selectedIndex]?.text || '';
+        const batchLabel = bulkBatchLabelInput.value.trim() || 'Batch 1';
+        const batchLeader = bulkBatchLeaderInput.value.trim();
+        const allowNear = bulkNearDup.checked;
+
+        submitBtn.disabled = true;
+        bulkDupBox.classList.add('hidden');
+        bulkDupBox.innerHTML = '';
+
+        try {
+          let res;
+          if (bulkFile.files && bulkFile.files.length > 0) {
+            const fd = new FormData();
+            fd.append('csrf_token', CSRF_TOKEN);
+            fd.append('batch_label', batchLabel);
+            fd.append('batch_leader', batchLeader);
+            fd.append('allow_near_duplicate', allowNear ? '1' : '0');
+            fd.append('import_file', bulkFile.files[0]);
+            res = await fetch('api/bulk_import_profiles.php', { method: 'POST', body: fd });
+          } else {
+            const lines = bulkTextarea.value
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean)
+              .map((line) => {
+                const parts = line.split(/[|\t,]/).map((s) => s.trim());
+                const firstIsBrgy = state.places.some((p) => p.name.toLowerCase() === (parts[0] || '').toLowerCase());
+                const row = firstIsBrgy ? parts : [brgyName, ...parts];
+                return row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+              });
+            if (!lines.length) throw new Error('Paste at least one resident row or choose a file.');
+            res = await fetch('api/bulk_import_profiles.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                csrf_token: CSRF_TOKEN,
+                batch_label: batchLabel,
+                batch_leader: batchLeader,
+                allow_near_duplicate: allowNear,
+                raw_rows: lines.join('\n'),
+              }),
+            });
+          }
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.ok === false) throw new Error(data.error || 'Batch import failed.');
+
+          const dups = Array.isArray(data.duplicates) ? data.duplicates : [];
+          if (dups.length) {
+            bulkDupBox.innerHTML = dups.map((d) => {
+              const holders = (d.matches || [])
+                .map((m) => `${escapeHtml(m.barangay_name)} · ${escapeHtml(m.batch_label || 'Batch 1')} · Leader: <strong>${escapeHtml(m.leader_name)}</strong>`)
+                .join(' | ');
+              return `
+                <div class="p-2.5">
+                  <p class="font-semibold text-rose-900">Line ${d.line}: ${escapeHtml(d.full_name)} (${escapeHtml(d.type)} duplicate)</p>
+                  <p class="text-rose-800">${holders || 'Existing match found'}</p>
+                </div>
+              `;
+            }).join('');
+            bulkDupBox.classList.remove('hidden');
+          }
+
+          showToast(`Imported ${data.imported_count || 0}, skipped ${data.skipped_count || 0}.`);
+          if ((data.imported_count || 0) > 0) {
+            setTimeout(() => window.location.reload(), 900);
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
       openFullFolderBtn.addEventListener('click', () => {
         if (previewPlaceId === null) return;
         state.activePlaceId = Number(previewPlaceId);
+        state.batchFilter = 'all';
         persistActiveFolder();
         state.expandAll = false;
         document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
@@ -1084,98 +1374,130 @@ function navClass(bool $active): string {
         }
       });
 
-      function renderFolderTableHtml(place) {
-        const allInPlace = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
-        const leader = allInPlace.find((p) => (p.designation || '').toLowerCase() === 'leader');
-        const membersOnly = allInPlace.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
+      function renderProfileRows(rows, isMobile) {
+        if (!rows.length) {
+          return isMobile
+            ? '<p class="p-4 text-center text-xs text-slate-500">No resident records in this batch.</p>'
+            : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No resident records in this batch.</td></tr>';
+        }
 
-        const capLabel = membersOnly.length < MIN_MEMBERS
-          ? `need ${MIN_MEMBERS - membersOnly.length} for min ${MIN_MEMBERS}`
-          : membersOnly.length >= MAX_MEMBERS
-            ? 'MAX'
-            : `Min ${MIN_MEMBERS} met`;
+        return rows
+          .map((p) => {
+            const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
+            const badgeCls = (p.designation || '').toLowerCase() === 'leader'
+              ? 'bg-emerald-100 text-[#14532D]'
+              : 'bg-slate-100 text-slate-700';
 
-        const rowsHtml = allInPlace.length
-          ? allInPlace
-              .map((p) => {
-                const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
-                return `
-                  <tr data-profile-row-id="${p.id}" class="${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'hover:bg-[#F4FBF6]/80'}">
-                    <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(p.full_name)}</td>
-                    <td class="px-4 py-3">
-                      <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        (p.designation || '').toLowerCase() === 'leader'
-                          ? 'bg-emerald-100 text-[#14532D]'
-                          : 'bg-slate-100 text-slate-700'
-                      }">${escapeHtml(p.designation || 'Member')}</span>
-                    </td>
-                    <td class="px-4 py-3 text-slate-600">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
-                    <td class="px-4 py-3 text-slate-700">${escapeHtml(p.purok || '—')}</td>
-                    <td class="no-print px-4 py-3 text-right">
-                      <div class="inline-flex items-center gap-3">
-                        <button
-                          type="button"
-                          data-edit-id="${escapeHtml(p.id)}"
-                          class="text-xs font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          data-delete-id="${escapeHtml(p.id)}"
-                          class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                `;
-              })
-              .join('')
-          : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No resident records in this folder yet.</td></tr>`;
-
-        const mobileCardsHtml = allInPlace.length
-          ? allInPlace
-              .map((p) => {
-                const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
-                return `
-                  <div data-profile-row-id="${p.id}" class="p-3.5 space-y-2 ${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'bg-white'}">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="min-w-0">
-                        <p class="font-semibold text-sm text-slate-900 break-words">${escapeHtml(p.full_name)}</p>
-                        <p class="text-xs text-slate-500">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</p>
-                      </div>
-                      <span class="shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        (p.designation || '').toLowerCase() === 'leader'
-                          ? 'bg-emerald-100 text-[#14532D]'
-                          : 'bg-slate-100 text-slate-700'
-                      }">${escapeHtml(p.designation || 'Member')}</span>
+            if (isMobile) {
+              return `
+                <div data-profile-row-id="${p.id}" class="p-3.5 space-y-2 ${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'bg-white'}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-sm text-slate-900 break-words">${escapeHtml(p.full_name)}</p>
+                      <p class="text-xs text-slate-500">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</p>
                     </div>
-                    <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
-                      <span>Purok: <strong class="text-slate-800">${escapeHtml(p.purok || '—')}</strong></span>
-                      <div class="no-print inline-flex items-center gap-3">
-                        <button
-                          type="button"
-                          data-edit-id="${escapeHtml(p.id)}"
-                          class="font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          data-delete-id="${escapeHtml(p.id)}"
-                          class="font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </div>
+                    <span class="shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeCls}">${escapeHtml(p.designation || 'Member')}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
+                    <span>Purok: <strong class="text-slate-800">${escapeHtml(p.purok || '—')}</strong></span>
+                    <div class="no-print inline-flex items-center gap-3">
+                      <button type="button" data-edit-id="${escapeHtml(p.id)}" class="font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer">Edit</button>
+                      <button type="button" data-delete-id="${escapeHtml(p.id)}" class="font-semibold text-rose-600 hover:text-rose-800 cursor-pointer">Delete</button>
                     </div>
                   </div>
-                `;
-              })
-              .join('')
-          : `<p class="p-4 text-center text-xs text-slate-500">No resident records in this folder yet.</p>`;
+                </div>
+              `;
+            }
+
+            return `
+              <tr data-profile-row-id="${p.id}" class="${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'hover:bg-[#F4FBF6]/80'}">
+                <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(p.full_name)}</td>
+                <td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeCls}">${escapeHtml(p.designation || 'Member')}</span></td>
+                <td class="px-4 py-3 text-slate-600">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
+                <td class="px-4 py-3 text-slate-700">${escapeHtml(p.purok || '—')}</td>
+                <td class="no-print px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-3">
+                    <button type="button" data-edit-id="${escapeHtml(p.id)}" class="text-xs font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer">Edit</button>
+                    <button type="button" data-delete-id="${escapeHtml(p.id)}" class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function renderFolderTableHtml(place) {
+        const allInPlace = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
+        const membersOnly = allInPlace.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
+        const grouped = new Map();
+
+        allInPlace.forEach((p) => {
+          const batch = getBatchLabel(p);
+          if (!grouped.has(batch)) grouped.set(batch, []);
+          grouped.get(batch).push(p);
+        });
+
+        const batchNames = Array.from(grouped.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        const activeBatchFilter = state.batchFilter && (state.batchFilter === 'all' || grouped.has(state.batchFilter))
+          ? state.batchFilter
+          : 'all';
+
+        const visibleBatches = activeBatchFilter === 'all' ? batchNames : [activeBatchFilter];
+        const folderLeader = getBatchLeader(allInPlace, 'Unassigned');
+
+        const filterButtonsHtml = batchNames.length > 1
+          ? `
+            <div class="no-print flex flex-wrap items-center gap-1.5 px-3.5 sm:px-4 py-2.5 bg-[#F7FCF8] border-b border-emerald-100">
+              <button type="button" data-batch-filter="all" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${activeBatchFilter === 'all' ? 'bg-[#166534] text-white' : 'bg-white border border-emerald-200 text-[#14532D]'}">All Batches (${membersOnly.length})</button>
+              ${batchNames.map((b) => {
+                const rows = grouped.get(b) || [];
+                const count = rows.filter((r) => (r.designation || '').toLowerCase() !== 'leader').length;
+                const active = activeBatchFilter === b;
+                return `<button type="button" data-batch-filter="${escapeHtml(b)}" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${active ? 'bg-[#166534] text-white' : 'bg-white border border-emerald-200 text-[#14532D]'}">${escapeHtml(b)} (${count}/${MAX_MEMBERS})</button>`;
+              }).join('')}
+            </div>
+          `
+          : '';
+
+        const batchSectionsHtml = visibleBatches.length
+          ? visibleBatches.map((batchName) => {
+              const rows = grouped.get(batchName) || [];
+              const batchMembers = rows.filter((r) => (r.designation || '').toLowerCase() !== 'leader').length;
+              const batchLeader = getBatchLeader(rows, 'Unassigned');
+              const quota = getBatchQuotaMeta(batchMembers);
+              return `
+                <div class="border-t border-emerald-200 first:border-t-0">
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#F4FBF6]">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="rounded-md bg-[#166534] px-2 py-0.5 text-xs font-semibold text-white">${escapeHtml(batchName)}</span>
+                      <span class="text-xs font-semibold text-slate-700 tabular-nums">${batchMembers} / ${MAX_MEMBERS} members</span>
+                      <span class="inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${quota.badgeCls}">${escapeHtml(quota.status)}</span>
+                    </div>
+                    <span class="text-xs font-semibold text-[#14532D]">Batch Leader: ${escapeHtml(batchLeader)}</span>
+                  </div>
+                  <div class="h-1.5 w-full bg-emerald-100 overflow-hidden">
+                    <div class="h-full ${quota.barCls}" style="width:${quota.pct}%"></div>
+                  </div>
+                  <div class="md:hidden divide-y divide-emerald-100">${renderProfileRows(rows, true)}</div>
+                  <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                      <thead class="bg-white text-[11px] uppercase tracking-wider text-slate-600 border-b border-emerald-100">
+                        <tr>
+                          <th class="px-4 py-2.5">Full Name</th>
+                          <th class="px-4 py-2.5">Designation</th>
+                          <th class="px-4 py-2.5">Sex / Birth Date</th>
+                          <th class="px-4 py-2.5">Purok</th>
+                          <th class="no-print px-4 py-2.5 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-emerald-50">${renderProfileRows(rows, false)}</tbody>
+                    </table>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<p class="p-4 text-center text-xs text-slate-500">No resident records in this folder yet.</p>';
 
         return `
           <div class="rounded-xl border border-emerald-200 overflow-hidden bg-white">
@@ -1183,37 +1505,15 @@ function navClass(bool $active): string {
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="h-3 w-3 rounded-sm bg-[#166534]"></span>
                 <h3 class="font-bold text-sm sm:text-base text-[#14532D]">${escapeHtml(place.name)} Folder</h3>
-                <span class="text-xs text-slate-600 tabular-nums">(${membersOnly.length} / ${MAX_MEMBERS} members · ${capLabel})</span>
+                <span class="text-xs text-slate-600 tabular-nums">(${membersOnly.length} members · ${batchNames.length || 1} batch(es) · ${MIN_MEMBERS}–${MAX_MEMBERS}/batch)</span>
               </div>
               <div class="flex items-center gap-3 flex-wrap">
-                <span class="text-xs font-medium text-[#166534]">
-                  Leader: ${escapeHtml(leader ? leader.full_name : 'Unassigned')}
-                </span>
-                <a
-                  href="entry.php?barangay_id=${place.id}"
-                  class="no-print text-xs font-semibold text-[#14532D] underline hover:text-[#166534]"
-                >
-                  + Add Resident
-                </a>
+                <span class="text-xs font-medium text-[#166534]">Folder Leader: ${escapeHtml(folderLeader)}</span>
+                <a href="entry.php?barangay_id=${place.id}" class="no-print text-xs font-semibold text-[#14532D] underline hover:text-[#166534]">+ Add Resident</a>
               </div>
             </div>
-
-            <div class="md:hidden divide-y divide-emerald-100">${mobileCardsHtml}</div>
-
-            <div class="hidden md:block overflow-x-auto">
-              <table class="w-full text-left text-sm">
-                <thead class="bg-[#F4FBF6] text-[11px] uppercase tracking-wider text-slate-600 border-b border-emerald-100">
-                  <tr>
-                    <th class="px-4 py-3">Full Name</th>
-                    <th class="px-4 py-3">Designation</th>
-                    <th class="px-4 py-3">Sex / Birth Date</th>
-                    <th class="px-4 py-3">Purok</th>
-                    <th class="no-print px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-emerald-50">${rowsHtml}</tbody>
-              </table>
-            </div>
+            ${filterButtonsHtml}
+            <div>${batchSectionsHtml}</div>
           </div>
         `;
       }
@@ -1228,16 +1528,9 @@ function navClass(bool $active): string {
             const leader = placeProfiles.find((p) => (p.designation || '').toLowerCase() === 'leader');
             const membersOnly = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
             const memberCount = membersOnly.length;
+            const batchCount = new Set(placeProfiles.map((p) => getBatchLabel(p))).size || 1;
             const isActive = activePlace && Number(place.id) === Number(activePlace.id);
-            const pct = Math.min(100, Math.round((memberCount / MAX_MEMBERS) * 100));
-            const isBelowMin = memberCount < MIN_MEMBERS;
-            const isFull = memberCount >= MAX_MEMBERS;
-            const badgeClass = isFull
-              ? 'bg-emerald-100 border-emerald-400 text-[#14532D]'
-              : isBelowMin
-                ? 'bg-amber-50 border-amber-300 text-amber-800'
-                : 'bg-white border-emerald-200 text-[#14532D]';
-            const barClass = isFull ? 'bg-[#166534]' : isBelowMin ? 'bg-amber-500' : 'bg-[#15803D]';
+            const quota = getBatchQuotaMeta(memberCount);
 
             return `
               <button
@@ -1254,18 +1547,16 @@ function navClass(bool $active): string {
                     <span class="h-3 w-5 rounded-t-sm bg-[#166534] shrink-0"></span>
                     <span class="truncate">${escapeHtml(place.name)}</span>
                   </span>
-                  <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums shrink-0 ${badgeClass}">
-                    ${memberCount}/${MAX_MEMBERS}
+                  <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums shrink-0 ${quota.badgeCls}">
+                    ${memberCount} mem · ${batchCount}b
                   </span>
                 </div>
                 <div class="mt-3 h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
-                  <div class="h-full ${barClass}" style="width:${pct}%"></div>
+                  <div class="h-full ${quota.barCls}" style="width:${quota.pct}%"></div>
                 </div>
                 <p class="mt-2.5 text-xs text-slate-600 truncate">
                   Leader: <span class="font-medium text-slate-800">${escapeHtml(leader ? leader.full_name : 'Unassigned')}</span>
-                  <span class="ml-1.5 text-[11px] font-medium ${isBelowMin ? 'text-amber-700' : 'text-[#166534]'}">
-                    · ${isFull ? 'Full' : isBelowMin ? `Min ${MIN_MEMBERS} (need ${MIN_MEMBERS - memberCount})` : 'OK'}
-                  </span>
+                  <span class="ml-1.5 text-[11px] font-medium text-[#166534]">· ${escapeHtml(quota.status)}</span>
                 </p>
               </button>
             `;
@@ -1293,6 +1584,13 @@ function navClass(bool $active): string {
 
         details.querySelectorAll('[data-delete-id]').forEach((btn) => {
           btn.addEventListener('click', () => deleteProfile(Number(btn.getAttribute('data-delete-id'))));
+        });
+
+        details.querySelectorAll('[data-batch-filter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.batchFilter = btn.getAttribute('data-batch-filter') || 'all';
+            renderAll();
+          });
         });
       }
 
@@ -1397,11 +1695,13 @@ function navClass(bool $active): string {
 
       document.getElementById('exportCsvBtn').addEventListener('click', () => {
         const placeMap = Object.fromEntries(state.places.map((p) => [Number(p.id), p.name]));
-        const headers = ['Barangay', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
+        const headers = ['Barangay', 'Batch', 'Leader', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
         const lines = [headers.join(',')];
         state.profiles.forEach((p) => {
           const row = [
             placeMap[Number(p.barangay_id)] || '',
+            getBatchLabel(p),
+            resolveProfileBatchLeader(p),
             p.full_name,
             p.designation,
             p.sex,
