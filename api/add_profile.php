@@ -64,6 +64,8 @@ try {
             $lFind->bind_param('i', $dupBarangayId);
             $lFind->execute();
             $res = $lFind->get_result();
+            $exactBatchLeader = '';
+            $batch1Leader = '';
             $firstLeader = '';
             while ($lr = $res->fetch_assoc()) {
                 $rowLeader = trim((string)($lr['full_name'] ?? ''));
@@ -75,19 +77,26 @@ try {
                 }
                 $rowBatch = trim((string)($lr['batch_label'] ?? ''));
                 $rowNum = preg_match('/(\d+)/', $rowBatch, $rm) ? (int)$rm[1] : 0;
+                if ($rowNum === 1 && $batch1Leader === '') {
+                    $batch1Leader = $rowLeader;
+                }
                 if (strcasecmp($rowBatch, $dupBatch) === 0 || ($rowNum > 0 && $rowNum === $dupBatchNum)) {
-                    $leaderName = $rowLeader;
+                    $exactBatchLeader = $rowLeader;
                     break;
                 }
             }
-            if ($leaderName === '') {
-                $leaderName = $firstLeader;
+            if ($exactBatchLeader !== '') {
+                $leaderName = $exactBatchLeader;
+            } elseif ($dupBatchNum === 1 && $batch1Leader !== '') {
+                $leaderName = $batch1Leader;
+            } else {
+                $leaderName = trim((string)($dup['listed_by_leader'] ?? ''));
+                if ($leaderName === '') {
+                    $leaderName = $firstLeader;
+                }
             }
         }
 
-        if ($leaderName === '') {
-            $leaderName = trim((string)($dup['listed_by_leader'] ?? ''));
-        }
         if ($leaderName === '') {
             $leaderName = 'Unassigned';
         }
