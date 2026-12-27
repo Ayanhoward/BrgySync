@@ -656,6 +656,46 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
     let kpiSlide = 0;
 
+    function getBatchLabel(profile) {
+      return (profile?.batch_label || 'Batch 1').trim() || 'Batch 1';
+    }
+
+    function getBatchLeader(rows, fallbackLeader) {
+      const designated = rows.find((r) => (r.designation || '').toLowerCase() === 'leader');
+      if (designated) return designated.full_name;
+      const attributed = rows.find((r) => String(r.listed_by_leader || '').trim() !== '');
+      return attributed ? String(attributed.listed_by_leader).trim() : (fallbackLeader || 'Unassigned');
+    }
+
+    function getFolderLeader(rows, fallbackLeader = 'Unassigned') {
+      if (!Array.isArray(rows) || !rows.length) return fallbackLeader;
+
+      const batch1Rows = rows.filter((r) => {
+        const label = getBatchLabel(r);
+        const match = label.match(/(\d+)/);
+        return label.toLowerCase() === 'batch 1' || (match && Number(match[1]) === 1);
+      });
+      const batch1Leader = batch1Rows.find((r) => (r.designation || '').toLowerCase() === 'leader');
+      if (batch1Leader) return batch1Leader.full_name;
+
+      const anyLeader = rows.find((r) => (r.designation || '').toLowerCase() === 'leader');
+      if (anyLeader) return anyLeader.full_name;
+
+      const batch1Attributed = batch1Rows.find((r) => String(r.listed_by_leader || '').trim() !== '');
+      if (batch1Attributed) return String(batch1Attributed.listed_by_leader).trim();
+
+      const anyAttributed = rows.find((r) => String(r.listed_by_leader || '').trim() !== '');
+      return anyAttributed ? String(anyAttributed.listed_by_leader).trim() : fallbackLeader;
+    }
+
+    function resolveProfileBatchLeader(profile) {
+      const batch = getBatchLabel(profile);
+      const batchRows = state.profiles.filter(
+        (r) => Number(r.barangay_id) === Number(profile.barangay_id) && getBatchLabel(r) === batch
+      );
+      return getBatchLeader(batchRows, 'Unassigned');
+    }
+
     function getBatchQuotaMeta(memberCount) {
       const pct = Math.min(100, Math.round((memberCount / MAX_MEMBERS) * 100));
       if (memberCount < MIN_MEMBERS) {
@@ -760,7 +800,8 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const placeProfiles = activePlace
         ? state.profiles.filter((p) => Number(p.barangay_id) === Number(activePlace.id))
         : [];
-      const activeLeader = placeProfiles.find((p) => (p.designation || '').toLowerCase() === 'leader');
+      const activeLeaderName = getFolderLeader(placeProfiles, 'Unassigned');
+      const hasLeader = activeLeaderName !== 'Unassigned';
       const activeMemberCount = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader').length;
 
       kpiPlaces.textContent = String(state.places.length);
@@ -771,7 +812,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       document.getElementById('kpiActiveIndex').textContent = state.places.length
         ? `${safeIdx + 1}/${state.places.length}`
         : '0/0';
-      document.getElementById('kpiActiveLeader').textContent = `Leader: ${activeLeader ? activeLeader.full_name : 'Unassigned'}`;
+      document.getElementById('kpiActiveLeader').textContent = `Leader: ${activeLeaderName}`;
       document.getElementById('kpiActiveLink').href = activePlace
         ? `index.php?page=barangays&folder=${activePlace.id}`
         : 'index.php?page=barangays';
@@ -783,7 +824,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       if (folderMembersEl) folderMembersEl.textContent = String(activeMemberCount);
       if (folderPlaceSubEl) folderPlaceSubEl.textContent = activePlace ? `${activePlace.name} folder` : 'Active barangay';
-      if (folderLeaderEl) folderLeaderEl.textContent = activeLeader ? activeLeader.full_name : 'Unassigned';
+      if (folderLeaderEl) folderLeaderEl.textContent = activeLeaderName;
       if (folderQuotaEl) {
         folderQuotaEl.textContent = activeMemberCount < MIN_MEMBERS
           ? `Need ${MIN_MEMBERS - activeMemberCount}`
@@ -794,7 +835,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       const badgeEl = document.getElementById('folderQuotaBadge');
       if (badgeEl) {
-        const badge = getFolderQuotaBadge(activeMemberCount, Boolean(activeLeader));
+        const badge = getFolderQuotaBadge(activeMemberCount, hasLeader);
         badgeEl.textContent = badge.label;
         badgeEl.className = `inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`;
       }
@@ -923,25 +964,6 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
-      }
-
-      function getBatchLabel(profile) {
-        return (profile?.batch_label || 'Batch 1').trim() || 'Batch 1';
-      }
-
-      function getBatchLeader(rows, fallbackLeader) {
-        const designated = rows.find((r) => (r.designation || '').toLowerCase() === 'leader');
-        if (designated) return designated.full_name;
-        const attributed = rows.find((r) => String(r.listed_by_leader || '').trim() !== '');
-        return attributed ? String(attributed.listed_by_leader).trim() : (fallbackLeader || 'Unassigned');
-      }
-
-      function resolveProfileBatchLeader(profile) {
-        const batch = getBatchLabel(profile);
-        const batchRows = state.profiles.filter(
-          (r) => Number(r.barangay_id) === Number(profile.barangay_id) && getBatchLabel(r) === batch
-        );
-        return getBatchLeader(batchRows, 'Unassigned');
       }
 
       function normalizeText(value) {
@@ -1100,75 +1122,75 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
         let searchScrollRafId = null;
 
-      function glideWindowToY(targetY, duration = 600) {
-        if (searchScrollRafId !== null) {
-          cancelAnimationFrame(searchScrollRafId);
-          searchScrollRafId = null;
-        }
-
-        const startY = window.scrollY;
-        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const endY = Math.max(0, Math.min(targetY, maxY));
-        const distance = endY - startY;
-
-        if (Math.abs(distance) < 2) return;
-
-        const startTime = performance.now();
-        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-        const tick = (now) => {
-          const progress = Math.min(1, (now - startTime) / duration);
-          window.scrollTo({ top: Math.round(startY + distance * easeOutCubic(progress)), behavior: 'auto' });
-
-          if (progress < 1) {
-            searchScrollRafId = requestAnimationFrame(tick);
-          } else {
+        function glideWindowToY(targetY, duration = 600) {
+          if (searchScrollRafId !== null) {
+            cancelAnimationFrame(searchScrollRafId);
             searchScrollRafId = null;
           }
-        };
 
-        searchScrollRafId = requestAnimationFrame(tick);
-      }
+          const startY = window.scrollY;
+          const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const endY = Math.max(0, Math.min(targetY, maxY));
+          const distance = endY - startY;
 
-      searchDropdown.querySelectorAll('[data-select-profile-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const profileId = Number(btn.getAttribute('data-select-profile-id'));
-          const barangayId = Number(btn.getAttribute('data-select-barangay-id'));
-          const batch = btn.getAttribute('data-select-batch') || 'Batch 1';
-          const fullName = btn.getAttribute('data-select-name') || '';
+          if (Math.abs(distance) < 2) return;
 
-          saveSearchHistory(fullName);
-          state.activePlaceId = barangayId;
-          persistActiveFolder();
-          state.highlightedProfileId = profileId;
-          if (!state.expandAll) {
-            state.batchFilter = batch;
-          }
+          const startTime = performance.now();
+          const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
-          searchDropdown.classList.add('hidden');
-          renderAll();
+          const tick = (now) => {
+            const progress = Math.min(1, (now - startTime) / duration);
+            window.scrollTo({ top: Math.round(startY + distance * easeOutCubic(progress)), behavior: 'auto' });
 
-          const scrollToTarget = (duration = 600) => {
-            const header = document.querySelector('header');
-            const headerHeight = header ? header.getBoundingClientRect().height : 112;
-            const candidates = Array.from(
-              document.querySelectorAll(`#folderDetailsContainer [data-profile-row-id="${profileId}"]`)
-            );
-            const visibleRow = candidates.find((el) => el.getBoundingClientRect().height > 0);
-            const target = visibleRow || document.getElementById('folderDetailsContainer');
-            if (!target) return;
-
-            const rect = target.getBoundingClientRect();
-            const y = rect.top + window.scrollY - headerHeight - 20;
-            glideWindowToY(Math.max(0, y), duration);
+            if (progress < 1) {
+              searchScrollRafId = requestAnimationFrame(tick);
+            } else {
+              searchScrollRafId = null;
+            }
           };
 
-          requestAnimationFrame(() => {
-            scrollToTarget(600);
-            setTimeout(() => scrollToTarget(350), 140);
+          searchScrollRafId = requestAnimationFrame(tick);
+        }
+
+        searchDropdown.querySelectorAll('[data-select-profile-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const profileId = Number(btn.getAttribute('data-select-profile-id'));
+            const barangayId = Number(btn.getAttribute('data-select-barangay-id'));
+            const batch = btn.getAttribute('data-select-batch') || 'Batch 1';
+            const fullName = btn.getAttribute('data-select-name') || '';
+
+            saveSearchHistory(fullName);
+            state.activePlaceId = barangayId;
+            persistActiveFolder();
+            state.highlightedProfileId = profileId;
+            if (!state.expandAll) {
+              state.batchFilter = batch;
+            }
+
+            searchDropdown.classList.add('hidden');
+            renderAll();
+
+            const scrollToTarget = (duration = 600) => {
+              const header = document.querySelector('header');
+              const headerHeight = header ? header.getBoundingClientRect().height : 112;
+              const candidates = Array.from(
+                document.querySelectorAll(`#folderDetailsContainer [data-profile-row-id="${profileId}"]`)
+              );
+              const visibleRow = candidates.find((el) => el.getBoundingClientRect().height > 0);
+              const target = visibleRow || document.getElementById('folderDetailsContainer');
+              if (!target) return;
+
+              const rect = target.getBoundingClientRect();
+              const y = rect.top + window.scrollY - headerHeight - 20;
+              glideWindowToY(Math.max(0, y), duration);
+            };
+
+            requestAnimationFrame(() => {
+              scrollToTarget(600);
+              setTimeout(() => scrollToTarget(350), 140);
+            });
           });
         });
-      });
       }
 
       function showToast(message, isError = false) {
@@ -1444,7 +1466,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           : 'all';
 
         const visibleBatches = activeBatchFilter === 'all' ? batchNames : [activeBatchFilter];
-        const folderLeader = getBatchLeader(allInPlace, 'Unassigned');
+        const folderLeader = getFolderLeader(allInPlace, 'Unassigned');
 
         const filterButtonsHtml = batchNames.length > 1
           ? `
@@ -1525,7 +1547,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         grid.innerHTML = state.places
           .map((place) => {
             const placeProfiles = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
-            const leader = placeProfiles.find((p) => (p.designation || '').toLowerCase() === 'leader');
+            const cardLeader = getFolderLeader(placeProfiles, 'Unassigned');
             const membersOnly = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
             const memberCount = membersOnly.length;
             const batchCount = new Set(placeProfiles.map((p) => getBatchLabel(p))).size || 1;
@@ -1555,7 +1577,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                   <div class="h-full ${quota.barCls}" style="width:${quota.pct}%"></div>
                 </div>
                 <p class="mt-2.5 text-xs text-slate-600 truncate">
-                  Leader: <span class="font-medium text-slate-800">${escapeHtml(leader ? leader.full_name : 'Unassigned')}</span>
+                  Leader: <span class="font-medium text-slate-800">${escapeHtml(cardLeader)}</span>
                   <span class="ml-1.5 text-[11px] font-medium text-[#166534]">· ${escapeHtml(quota.status)}</span>
                 </p>
               </button>
