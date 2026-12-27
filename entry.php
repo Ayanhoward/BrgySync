@@ -55,17 +55,18 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
   </style>
 </head>
-<body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
-  <img
+<body class="relative overflow-x-hidden min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
+  <header class="relative overflow-hidden">
+    <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
       alt=""
       aria-hidden="true"
-      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-65 brightness-110 contrast-105 scale-105"
+      class="pointer-events-none select-none z-0 absolute inset-0 h-full w-full object-cover object-center opacity-65 brightness-110 contrast-105 scale-105"
       onerror="this.remove();"
     />
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/80 via-[#DCECE2]/35 to-[#DCECE2]/80"
+      class="pointer-events-none z-0 absolute inset-0 bg-gradient-to-r from-[#DCECE2]/80 via-[#DCECE2]/35 to-[#DCECE2]/80"
     ></div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
@@ -106,7 +107,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
     </nav>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
     <div
       id="toastBanner"
       role="alert"
@@ -382,13 +383,13 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
 
     function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
     function normalizeName(v) {
       return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
