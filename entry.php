@@ -111,18 +111,26 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
     <div
       id="toastBanner"
       role="alert"
-      aria-live="polite"
-      class="hidden fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] rounded-xl border px-4 py-3 text-sm font-medium shadow-xl transition-all duration-200 flex items-start justify-between gap-3"
+      aria-live="assertive"
+      class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4"
     >
-      <span id="toastMessage" class="leading-snug"></span>
-      <button
-        type="button"
-        id="toastCloseBtn"
-        aria-label="Close notification"
-        class="shrink-0 text-base leading-none opacity-60 hover:opacity-100 cursor-pointer"
+      <div
+        id="toastCard"
+        class="pointer-events-auto w-full max-w-xl rounded-2xl border-2 px-5 py-4 shadow-2xl backdrop-blur-xs transition-all duration-200 flex items-start justify-between gap-3.5"
       >
-        ×
-      </button>
+        <div class="min-w-0 flex-1 space-y-1">
+          <p id="toastHeading" class="text-xs font-bold uppercase tracking-wider opacity-85">Notification</p>
+          <p id="toastMessage" class="text-sm sm:text-base font-semibold leading-snug break-words"></p>
+        </div>
+        <button
+          type="button"
+          id="toastCloseBtn"
+          aria-label="Close notification"
+          class="shrink-0 rounded-lg px-2 py-1 text-base font-bold opacity-70 hover:opacity-100 hover:bg-black/5 cursor-pointer"
+        >
+          ×
+        </button>
+      </div>
     </div>
 
     <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-4">
@@ -383,13 +391,13 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
 
     function escapeHtml(value) {
-        return String(value ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
+      return String(value ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
+    }
 
     function normalizeName(v) {
       return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -410,23 +418,36 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       return `${tokens[0]}|${tokens[tokens.length - 1]}`;
     }
 
-    function showToast(message, isError = false) {
+    function showToast(message, isError = false, durationMs = 5500) {
       const banner = document.getElementById('toastBanner');
+      const card = document.getElementById('toastCard');
+      const heading = document.getElementById('toastHeading');
       const msgEl = document.getElementById('toastMessage');
-      if (!banner || !msgEl) return;
+      if (!banner || !card || !msgEl) return;
 
-      msgEl.textContent = message;
-      banner.className = `fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] rounded-xl border px-4 py-3 text-sm font-medium shadow-xl transition-all duration-200 flex items-start justify-between gap-3 ${
-        isError
-          ? 'bg-rose-50 border-rose-300 text-rose-800'
-          : 'bg-emerald-50 border-emerald-300 text-[#14532D]'
+      const text = String(message || '');
+      const isDuplicate = isError && /duplicate/i.test(text);
+
+      if (heading) {
+        heading.textContent = isDuplicate ? 'Duplicate Blocked' : isError ? 'Notice' : 'Saved';
+      }
+      msgEl.textContent = text;
+
+      card.className = `pointer-events-auto w-full max-w-xl rounded-2xl border-2 px-5 py-4 shadow-2xl backdrop-blur-xs transition-all duration-200 flex items-start justify-between gap-3.5 ring-4 ${
+        isDuplicate
+          ? 'bg-rose-50 border-rose-400 text-rose-950 ring-rose-500/20'
+          : isError
+            ? 'bg-amber-50 border-amber-400 text-amber-950 ring-amber-500/20'
+            : 'bg-emerald-50 border-emerald-400 text-[#14532D] ring-emerald-600/20'
       }`;
       banner.classList.remove('hidden');
 
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => {
-        banner.classList.add('hidden');
-      }, 4500);
+      if (durationMs > 0) {
+        showToast._t = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, durationMs);
+      }
     }
 
     document.getElementById('toastCloseBtn')?.addEventListener('click', () => {
@@ -489,10 +510,10 @@ Dela Cruz, Marco Antonio	Amaga	Male"
           ? 'Possible duplicate (same first & last name):'
           : 'Name history matches:';
 
-      nameHistoryBox.className = 'mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900';
+      nameHistoryBox.className = 'mt-1.5 rounded-xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-950';
       nameHistoryBox.innerHTML = `
         <p class="font-semibold">${heading}</p>
-        <ul class="mt-1 list-disc pl-4 space-y-0.5">
+        <ul class="mt-1 list-disc pl-4 space-y-0.5 text-xs">
           ${matches.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}
         </ul>
       `;
