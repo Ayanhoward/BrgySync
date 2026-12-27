@@ -56,16 +56,20 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
   </style>
 </head>
 <body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
-  <header class="sticky top-0 z-20 bg-[#DCECE2]/95 backdrop-blur border-b border-emerald-200/80">
-    <div class="w-full h-14 sm:h-16 overflow-hidden border-b border-emerald-300/80 bg-[#14532D]">
+  <header class="sticky top-0 z-20 relative overflow-hidden bg-[#DCECE2] border-b border-emerald-200/80">
     <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
-      alt="Hugpong Surigao Banner"
-      class="w-full h-full object-cover object-center scale-110"
-      onerror="this.parentElement.classList.add('hidden');"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-35 scale-105"
+      onerror="this.remove();"
     />
-  </div>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/90 via-[#DCECE2]/75 to-[#DCECE2]/90 backdrop-blur-[1px]"
+    ></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="relative h-11 w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
           <img
@@ -88,14 +92,14 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
         </span>
         <a
           href="logout.php"
-          class="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
+          class="px-3.5 py-2 rounded-lg bg-rose-50/95 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
         >
           Sign Out
         </a>
       </div>
     </div>
 
-    <nav class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+    <nav class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
       <a href="index.php?page=home" class="<?= $navIdle ?>">Home</a>
       <a href="index.php?page=barangays" class="<?= $navIdle ?>">Barangays</a>
       <a href="entry.php" class="<?= $navActive ?>">Register</a>
@@ -379,13 +383,13 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
 
     function escapeHtml(value) {
-        return String(value ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function normalizeName(v) {
       return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');

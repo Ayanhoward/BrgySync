@@ -155,16 +155,20 @@ function navClass(bool $active): string {
   </style>
 </head>
 <body class="min-h-screen text-slate-800 antialiased">
-  <header class="no-print sticky top-0 z-20 bg-[#DCECE2]/92 backdrop-blur-md border-b border-emerald-200/80 shadow-xs">
-    <div class="w-full h-14 sm:h-16 overflow-hidden border-b border-emerald-300/80 bg-[#14532D]">
+  <header class="no-print sticky top-0 z-20 relative overflow-hidden bg-[#DCECE2] border-b border-emerald-200/80 shadow-xs">
     <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
-      alt="Hugpong Surigao Banner"
-      class="w-full h-full object-cover object-center scale-110"
-      onerror="this.parentElement.classList.add('hidden');"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-35 scale-105"
+      onerror="this.remove();"
     />
-  </div>
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/90 via-[#DCECE2]/75 to-[#DCECE2]/90 backdrop-blur-[1px]"
+    ></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div class="relative h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
           <img
@@ -175,7 +179,6 @@ function navClass(bool $active): string {
           />
           <span class="hidden font-bold tracking-tight text-[#14532D] text-sm">BS</span>
         </div>
-        
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="font-bold text-sm sm:text-lg tracking-tight text-[#14532D] truncate">BrgySync Registry</h1>
@@ -183,48 +186,24 @@ function navClass(bool $active): string {
               Unique Lock Active
             </span>
           </div>
-          <p class="text-[11px] sm:text-xs text-slate-600 truncate">Municipality of Barobo · Multi-Barangay Resident Profiling</p>
+          <p class="text-[11px] sm:text-xs text-slate-700 truncate">Municipality of Barobo · Multi-Barangay Resident Profiling</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-start sm:justify-end">
-        <span class="hidden md:inline-flex items-center px-3 py-1.5 rounded-lg bg-white/90 border border-emerald-200 text-xs font-medium text-[#14532D]">
-          <span class="inline-block h-2 w-2 rounded-full bg-emerald-600 mr-1.5"></span>
-          <?= htmlspecialchars($adminName) ?>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-3 py-1.5 rounded-lg bg-white/90 border border-emerald-200 text-xs font-medium text-[#14532D]">
+          BrgySync Admin
         </span>
-        <?php if ($page === 'barangays'): ?>
-          <button
-            type="button"
-            id="openBulkImportBtn"
-            class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white transition cursor-pointer"
-          >
-            Import Batch
-          </button>
-          <button
-            type="button"
-            id="exportCsvBtn"
-            class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition cursor-pointer"
-          >
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onclick="window.print()"
-            class="min-h-[38px] px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-semibold text-[#14532D] transition cursor-pointer"
-          >
-            Print Roster
-          </button>
-        <?php endif; ?>
         <a
           href="logout.php"
-          class="min-h-[38px] inline-flex items-center px-3 sm:px-3.5 py-2 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 transition"
+          class="px-3.5 py-2 rounded-lg bg-rose-50/95 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
         >
           Sign Out
         </a>
       </div>
     </div>
 
-    <nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+    <nav class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
       <a href="index.php?page=home" class="<?= navClass($page === 'home') ?>">Home</a>
       <a href="index.php?page=barangays" class="<?= navClass($page === 'barangays') ?>">Barangays</a>
       <a href="entry.php" class="<?= navClass(false) ?>">Register</a>
