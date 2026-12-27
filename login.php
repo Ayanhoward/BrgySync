@@ -69,11 +69,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .login-bg-green {
+      background-color: #DCECE2;
+      background-image:
+        linear-gradient(
+          135deg,
+          rgba(220, 236, 226, 0.72) 0%,
+          rgba(198, 226, 208, 0.58) 52%,
+          rgba(220, 236, 226, 0.78) 100%
+        ),
+        url('signin.png');
+      background-size: cover;
+      background-position: right bottom;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
   <div class="min-h-screen grid lg:grid-cols-12">
-    <aside class="hidden lg:flex lg:col-span-6 flex-col justify-between p-12 bg-[#DCECE2] border-r border-emerald-200/80">
+    <aside class="hidden lg:flex lg:col-span-6 flex-col justify-between p-12 login-bg-green border-r border-emerald-200/80">
       <div class="flex items-center gap-3.5">
         <div class="relative h-12 w-12 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
           <img
@@ -104,15 +119,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           Manage leaders and members across Barobo, Amaga, Tambis, and custom localities with database-enforced uniqueness checks and capacity limits.
         </p>
         <div class="grid grid-cols-3 gap-4 pt-2">
-          <div class="p-4 rounded-xl bg-white/85 border border-emerald-200/80">
+          <div class="p-4 rounded-xl bg-white/75 backdrop-blur-xs border border-emerald-200/80">
             <p class="text-xl font-bold text-[#14532D] tabular-nums">1 / Brgy</p>
             <p class="text-xs text-slate-600 mt-0.5">Leader allocation</p>
           </div>
-          <div class="p-4 rounded-xl bg-white/85 border border-emerald-200/80">
+          <div class="p-4 rounded-xl bg-white/75 backdrop-blur-xs border border-emerald-200/80">
             <p class="text-xl font-bold text-[#14532D] tabular-nums">15 Max</p>
             <p class="text-xs text-slate-600 mt-0.5">Members per place</p>
           </div>
-          <div class="p-4 rounded-xl bg-white/85 border border-emerald-200/80">
+          <div class="p-4 rounded-xl bg-white/75 backdrop-blur-xs border border-emerald-200/80">
             <p class="text-xl font-bold text-[#14532D] tabular-nums">Global</p>
             <p class="text-xs text-slate-600 mt-0.5">Name deduplication</p>
           </div>
