@@ -56,17 +56,16 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
   </style>
 </head>
 <body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
-  <header class="sticky top-0 z-20 relative overflow-hidden bg-[#DCECE2] border-b border-emerald-200/80">
-    <img
+  <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
       alt=""
       aria-hidden="true"
-      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-35 scale-105"
+      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-15 scale-105"
       onerror="this.remove();"
     />
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/90 via-[#DCECE2]/75 to-[#DCECE2]/90 backdrop-blur-[1px]"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/95 via-[#DCECE2]/85 to-[#DCECE2]/95"
     ></div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">

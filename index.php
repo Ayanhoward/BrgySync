@@ -160,12 +160,12 @@ function navClass(bool $active): string {
       src="Hugpong%20Surigao%20Green%20Banner.png"
       alt=""
       aria-hidden="true"
-      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-35 scale-105"
+      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-15 scale-105"
       onerror="this.remove();"
     />
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/90 via-[#DCECE2]/75 to-[#DCECE2]/90 backdrop-blur-[1px]"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/95 via-[#DCECE2]/85 to-[#DCECE2]/95"
     ></div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
