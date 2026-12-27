@@ -53,37 +53,39 @@ try {
             $dupBatch = 'Batch 1';
         }
         $dupBatchNum = preg_match('/(\d+)/', $dupBatch, $m) ? (int)$m[1] : 1;
+        $targetBatchNum = $dupBatchNum === 1 ? 1 : $dupBatchNum;
 
-        $leaderName = trim((string)($dup['listed_by_leader'] ?? ''));
-        if ($leaderName === '') {
-            $lFind = $conn->prepare(
-                'SELECT full_name, batch_label FROM brgysync_profiles
-                 WHERE barangay_id = ? AND LOWER(role) = "leader"
-                 ORDER BY id ASC'
-            );
-            if ($lFind) {
-                $lFind->bind_param('i', $dupBarangayId);
-                $lFind->execute();
-                $res = $lFind->get_result();
-                $fallbackLeader = '';
-                while ($lr = $res->fetch_assoc()) {
-                    $rowBatch = trim((string)($lr['batch_label'] ?? ''));
-                    $rowNum = preg_match('/(\d+)/', $rowBatch, $rm) ? (int)$rm[1] : 0;
-                    if ($rowBatch === $dupBatch || ($rowNum > 0 && $rowNum === $dupBatchNum)) {
-                        $leaderName = (string)$lr['full_name'];
-                        break;
-                    }
-                    if ($fallbackLeader === '') {
-                        $fallbackLeader = (string)$lr['full_name'];
-                    }
+        $leaderName = '';
+        $lFind = $conn->prepare(
+            'SELECT full_name, batch_label FROM brgysync_profiles
+             WHERE barangay_id = ? AND LOWER(role) = "leader"
+             ORDER BY id ASC'
+        );
+        if ($lFind) {
+            $lFind->bind_param('i', $dupBarangayId);
+            $lFind->execute();
+            $res = $lFind->get_result();
+            while ($lr = $res->fetch_assoc()) {
+                $rowBatch = trim((string)($lr['batch_label'] ?? ''));
+                $rowNum = preg_match('/(\d+)/', $rowBatch, $rm) ? (int)$rm[1] : 0;
+                if ($rowBatch === 'Batch 1' && $targetBatchNum === 1) {
+                    $leaderName = (string)$lr['full_name'];
+                    break;
                 }
-                if ($leaderName === '') {
-                    $leaderName = $fallbackLeader !== '' ? $fallbackLeader : 'Unassigned';
+                if ($rowBatch === $dupBatch || ($rowNum > 0 && $rowNum === $targetBatchNum)) {
+                    $leaderName = (string)$lr['full_name'];
+                    break;
                 }
-            } else {
-                $leaderName = 'Unassigned';
             }
         }
+
+        if ($leaderName === '') {
+            $leaderName = trim((string)($dup['listed_by_leader'] ?? ''));
+        }
+        if ($leaderName === '') {
+            $leaderName = 'Unassigned';
+        }
+
         http_response_code(409);
         echo json_encode([
             'ok' => false,
