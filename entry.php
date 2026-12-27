@@ -96,7 +96,22 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
   </header>
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <div id="toastBanner" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+    <div
+      id="toastBanner"
+      role="alert"
+      aria-live="polite"
+      class="hidden fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] rounded-xl border px-4 py-3 text-sm font-medium shadow-xl transition-all duration-200 flex items-start justify-between gap-3"
+    >
+      <span id="toastMessage" class="leading-snug"></span>
+      <button
+        type="button"
+        id="toastCloseBtn"
+        aria-label="Close notification"
+        class="shrink-0 text-base leading-none opacity-60 hover:opacity-100 cursor-pointer"
+      >
+        ×
+      </button>
+    </div>
 
     <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-4">
       <div>
@@ -356,13 +371,13 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
 
     function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
     function normalizeName(v) {
       return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -385,14 +400,26 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
     function showToast(message, isError = false) {
       const banner = document.getElementById('toastBanner');
-      banner.className = `rounded-xl border px-4 py-3 text-sm font-medium ${
+      const msgEl = document.getElementById('toastMessage');
+      if (!banner || !msgEl) return;
+
+      msgEl.textContent = message;
+      banner.className = `fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100%-2.5rem)] rounded-xl border px-4 py-3 text-sm font-medium shadow-xl transition-all duration-200 flex items-start justify-between gap-3 ${
         isError
-          ? 'bg-rose-50 border-rose-200 text-rose-700'
-          : 'bg-emerald-50 border-emerald-200 text-[#14532D]'
+          ? 'bg-rose-50 border-rose-300 text-rose-800'
+          : 'bg-emerald-50 border-emerald-300 text-[#14532D]'
       }`;
-      banner.textContent = message;
       banner.classList.remove('hidden');
+
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 4500);
     }
+
+    document.getElementById('toastCloseBtn')?.addEventListener('click', () => {
+      document.getElementById('toastBanner')?.classList.add('hidden');
+    });
 
     function renderSelect() {
       const select = document.getElementById('barangaySelect');
