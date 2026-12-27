@@ -11,7 +11,7 @@ try {
     }
 
     $barangayId  = (int)($input['barangay_id'] ?? 0);
-    $role        = ($input['role'] ?? 'member') === 'leader' ? 'leader' : 'member';
+    $role        = strtolower(trim((string)($input['role'] ?? 'member'))) === 'leader' ? 'leader' : 'member';
     $fullName    = trim(preg_replace('/\s+/', ' ', (string)($input['full_name'] ?? '')));
     $sex         = trim((string)($input['sex'] ?? ''));
     $birthDate   = trim((string)($input['birth_date'] ?? ''));
@@ -34,7 +34,7 @@ try {
     $normName = normalize_name($fullName);
 
     $dupStmt = $conn->prepare(
-        'SELECT bp.full_name, bp.role, bp.batch_label, bp.listed_by_leader, b.name AS barangay_name
+        'SELECT bp.barangay_id, bp.full_name, bp.role, bp.batch_label, bp.listed_by_leader, b.name AS barangay_name
          FROM brgysync_profiles bp
          JOIN barangays b ON b.id = bp.barangay_id
          WHERE bp.norm_name = ? LIMIT 1'
@@ -47,19 +47,39 @@ try {
     $dup = $dupStmt->get_result()->fetch_assoc();
 
     if ($dup) {
-        $dupBatch = (string)($dup['batch_label'] ?? 'Batch 1');
+        $dupBarangayId = (int)($dup['barangay_id'] ?? $barangayId);
+        $dupBatch = trim((string)($dup['batch_label'] ?? 'Batch 1'));
+        if ($dupBatch === '') {
+            $dupBatch = 'Batch 1';
+        }
+        $dupBatchNum = preg_match('/(\d+)/', $dupBatch, $m) ? (int)$m[1] : 1;
+
         $leaderName = trim((string)($dup['listed_by_leader'] ?? ''));
         if ($leaderName === '') {
             $lFind = $conn->prepare(
-                'SELECT full_name FROM brgysync_profiles
-                 WHERE barangay_id = ? AND role = "leader" AND batch_label = ?
-                 ORDER BY id ASC LIMIT 1'
+                'SELECT full_name, batch_label FROM brgysync_profiles
+                 WHERE barangay_id = ? AND LOWER(role) = "leader"
+                 ORDER BY id ASC'
             );
             if ($lFind) {
-                $lFind->bind_param('is', $barangayId, $dupBatch);
+                $lFind->bind_param('i', $dupBarangayId);
                 $lFind->execute();
-                $lr = $lFind->get_result()->fetch_assoc();
-                $leaderName = $lr['full_name'] ?? 'Unassigned';
+                $res = $lFind->get_result();
+                $fallbackLeader = '';
+                while ($lr = $res->fetch_assoc()) {
+                    $rowBatch = trim((string)($lr['batch_label'] ?? ''));
+                    $rowNum = preg_match('/(\d+)/', $rowBatch, $rm) ? (int)$rm[1] : 0;
+                    if ($rowBatch === $dupBatch || ($rowNum > 0 && $rowNum === $dupBatchNum)) {
+                        $leaderName = (string)$lr['full_name'];
+                        break;
+                    }
+                    if ($fallbackLeader === '') {
+                        $fallbackLeader = (string)$lr['full_name'];
+                    }
+                }
+                if ($leaderName === '') {
+                    $leaderName = $fallbackLeader !== '' ? $fallbackLeader : 'Unassigned';
+                }
             } else {
                 $leaderName = 'Unassigned';
             }
@@ -75,7 +95,7 @@ try {
     $currentLeaderName = '';
     $lStmt = $conn->prepare(
         'SELECT id, full_name FROM brgysync_profiles
-         WHERE barangay_id = ? AND role = "leader" AND batch_label = ?
+         WHERE barangay_id = ? AND LOWER(role) = "leader" AND batch_label = ?
          ORDER BY id ASC LIMIT 1'
     );
     if (!$lStmt) {
@@ -95,7 +115,7 @@ try {
     } else {
         $cStmt = $conn->prepare(
             'SELECT COUNT(*) AS cnt FROM brgysync_profiles
-             WHERE barangay_id = ? AND role = "member" AND batch_label = ?'
+             WHERE barangay_id = ? AND LOWER(role) = "member" AND batch_label = ?'
         );
         if (!$cStmt) {
             throw new RuntimeException('cStmt prepare failed: ' . $conn->error);
