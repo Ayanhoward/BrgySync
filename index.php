@@ -395,6 +395,13 @@ function navClass(bool $active): string {
             >
               Expand All Folders
             </button>
+            <button
+              type="button"
+              id="exportCsvBtn"
+              class="min-h-[42px] rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#14532D] transition cursor-pointer"
+            >
+              Export CSV
+            </button>
           </div>
         </div>
 
@@ -1274,15 +1281,15 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         bulkModal.classList.remove('hidden');
       }
 
-      document.getElementById('closePreviewModal').addEventListener('click', closeFolderPreview);
-      document.getElementById('cancelPreviewBtn').addEventListener('click', closeFolderPreview);
-      previewModal.addEventListener('click', (e) => {
+      document.getElementById('closePreviewModal')?.addEventListener('click', closeFolderPreview);
+      document.getElementById('cancelPreviewBtn')?.addEventListener('click', closeFolderPreview);
+      previewModal?.addEventListener('click', (e) => {
         if (e.target === previewModal) closeFolderPreview();
       });
 
-      document.getElementById('closeEditModal').addEventListener('click', closeEditProfileModal);
-      document.getElementById('cancelEditBtn').addEventListener('click', closeEditProfileModal);
-      editModal.addEventListener('click', (e) => {
+      document.getElementById('closeEditModal')?.addEventListener('click', closeEditProfileModal);
+      document.getElementById('cancelEditBtn')?.addEventListener('click', closeEditProfileModal);
+      editModal?.addEventListener('click', (e) => {
         if (e.target === editModal) closeEditProfileModal();
       });
 
@@ -1368,13 +1375,14 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         }
       });
 
-      openFullFolderBtn.addEventListener('click', () => {
+      openFullFolderBtn?.addEventListener('click', () => {
         if (previewPlaceId === null) return;
         state.activePlaceId = Number(previewPlaceId);
         state.batchFilter = 'all';
         persistActiveFolder();
         state.expandAll = false;
-        document.getElementById('toggleAllFoldersBtn').textContent = 'Expand All Folders';
+        const toggleBtn = document.getElementById('toggleAllFoldersBtn');
+        if (toggleBtn) toggleBtn.textContent = 'Expand All Folders';
         closeFolderPreview();
         renderAll();
 
@@ -1604,7 +1612,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         });
       }
 
-      editForm.addEventListener('submit', async (e) => {
+      editForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const saveBtn = document.getElementById('saveEditBtn');
         const payload = {
@@ -1676,58 +1684,61 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         }
       }
 
-      searchInput.addEventListener('focus', renderSearchDropdown);
-      searchInput.addEventListener('input', renderSearchDropdown);
-      searchInput.addEventListener('keydown', (e) => {
+      searchInput?.addEventListener('focus', renderSearchDropdown);
+      searchInput?.addEventListener('input', renderSearchDropdown);
+      searchInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          searchDropdown.classList.add('hidden');
+          searchDropdown?.classList.add('hidden');
           closeEditProfileModal();
         }
       });
 
       window.addEventListener('resize', () => {
-        if (!searchDropdown.classList.contains('hidden')) {
+        if (searchDropdown && !searchDropdown.classList.contains('hidden')) {
           positionMobileDropdown();
         }
       });
 
       document.addEventListener('click', (e) => {
-        if (!searchBoxWrap.contains(e.target) && !searchDropdown.contains(e.target)) {
+        if (searchBoxWrap && searchDropdown && !searchBoxWrap.contains(e.target) && !searchDropdown.contains(e.target)) {
           searchDropdown.classList.add('hidden');
         }
       });
 
-      document.getElementById('toggleAllFoldersBtn').addEventListener('click', (e) => {
+      document.getElementById('toggleAllFoldersBtn')?.addEventListener('click', (e) => {
         state.expandAll = !state.expandAll;
         e.currentTarget.textContent = state.expandAll ? 'Single Folder View' : 'Expand All Folders';
         renderAll();
       });
 
-      document.getElementById('exportCsvBtn').addEventListener('click', () => {
-        const placeMap = Object.fromEntries(state.places.map((p) => [Number(p.id), p.name]));
-        const headers = ['Barangay', 'Batch', 'Leader', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
-        const lines = [headers.join(',')];
-        state.profiles.forEach((p) => {
-          const row = [
-            placeMap[Number(p.barangay_id)] || '',
-            getBatchLabel(p),
-            resolveProfileBatchLeader(p),
-            p.full_name,
-            p.designation,
-            p.sex,
-            p.birth_date,
-            p.purok,
-          ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
-          lines.push(row.join(','));
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      if (exportCsvBtn) {
+        exportCsvBtn.addEventListener('click', () => {
+          const placeMap = Object.fromEntries(state.places.map((p) => [Number(p.id), p.name]));
+          const headers = ['Barangay', 'Batch', 'Leader', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
+          const lines = [headers.join(',')];
+          state.profiles.forEach((p) => {
+            const row = [
+              placeMap[Number(p.barangay_id)] || '',
+              getBatchLabel(p),
+              resolveProfileBatchLeader(p),
+              p.full_name,
+              p.designation,
+              p.sex,
+              p.birth_date,
+              p.purok,
+            ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+            lines.push(row.join(','));
+          });
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'brgysync-folders.csv';
+          a.click();
+          URL.revokeObjectURL(url);
         });
-        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'brgysync-folders.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-      });
+      }
 
       renderAll();
     }
