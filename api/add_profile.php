@@ -78,11 +78,14 @@ $hasBatchLabel = in_array('batch_label', $cols, true);
 $hasListedByLeader = in_array('listed_by_leader', $cols, true);
 $hasNormName = in_array('norm_name', $cols, true);
 
+$roleCheckExpr = ($hasRole && $hasDesignation)
+    ? "COALESCE(NULLIF(TRIM(designation), ''), NULLIF(TRIM(role), ''), '')"
+    : ($hasDesignation ? 'designation' : ($hasRole ? 'role' : "''"));
+
 $normName = normalize_person_name($fullName);
 
-// Fetch existing profiles to detect exact/normalized duplicates
 $selectFields = ['id', 'barangay_id', 'full_name'];
-$selectFields[] = $hasRole ? 'role' : ($hasDesignation ? 'designation AS role' : "'member' AS role");
+$selectFields[] = "{$roleCheckExpr} AS role";
 $selectFields[] = $hasBatchLabel ? 'batch_label' : "'Batch 1' AS batch_label";
 $selectFields[] = $hasListedByLeader ? 'listed_by_leader' : "'' AS listed_by_leader";
 
@@ -116,14 +119,12 @@ if ($matchedDup !== null && !$allowNearDup) {
         }
     }
 
-    // Batch-aware leader resolution: always prefer the leader of the duplicate's own batch
     $leaderName = '';
-    $roleCol = $hasRole ? 'role' : ($hasDesignation ? 'designation' : "''");
     $batchCol = $hasBatchLabel ? 'batch_label' : "'Batch 1'";
     $listedCol = $hasListedByLeader ? 'listed_by_leader' : "''";
 
     $lStmt = $conn->prepare(
-        "SELECT full_name, {$roleCol} AS role_val, {$batchCol} AS batch_val, {$listedCol} AS listed_val
+        "SELECT full_name, {$roleCheckExpr} AS role_val, {$batchCol} AS batch_val, {$listedCol} AS listed_val
          FROM brgysync_profiles
          WHERE barangay_id = ?
          ORDER BY id ASC"
@@ -199,19 +200,17 @@ if ($matchedDup !== null && !$allowNearDup) {
     exit;
 }
 
-// Determine listed_by_leader for the new record within its own batch
 $listedByLeaderValue = '';
 if ($hasListedByLeader) {
     if ($roleValue === 'leader') {
         $listedByLeaderValue = $fullName;
     } else {
         $targetBatchNum = extract_batch_number($batchLabel);
-        $roleCol = $hasRole ? 'role' : ($hasDesignation ? 'designation' : "''");
         $batchCol = $hasBatchLabel ? 'batch_label' : "'Batch 1'";
         $findLeader = $conn->prepare(
             "SELECT full_name, {$batchCol} AS batch_val
              FROM brgysync_profiles
-             WHERE barangay_id = ? AND LOWER({$roleCol}) = 'leader'
+             WHERE barangay_id = ? AND LOWER({$roleCheckExpr}) = 'leader'
              ORDER BY id ASC"
         );
         if ($findLeader) {
@@ -285,14 +284,12 @@ if (!$stmt->execute()) {
 
 $newId = (int)$conn->insert_id;
 
-// If a leader is added/saved for a batch, sync listed_by_leader only for members in that same batch
 if ($roleValue === 'leader' && $hasListedByLeader && $hasBatchLabel) {
     $targetBatchNum = extract_batch_number($batchLabel);
-    $roleCol = $hasRole ? 'role' : ($hasDesignation ? 'designation' : "''");
     $syncStmt = $conn->prepare(
         "SELECT id, batch_label
          FROM brgysync_profiles
-         WHERE barangay_id = ? AND LOWER({$roleCol}) <> 'leader'"
+         WHERE barangay_id = ? AND LOWER({$roleCheckExpr}) <> 'leader'"
     );
     if ($syncStmt) {
         $syncStmt->bind_param('i', $barangayId);
