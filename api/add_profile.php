@@ -47,11 +47,16 @@ try {
     $dup = $dupStmt->get_result()->fetch_assoc();
 
     if ($dup) {
+        $dupBatch = (string)($dup['batch_label'] ?? 'Batch 1');
         $leaderName = trim((string)($dup['listed_by_leader'] ?? ''));
         if ($leaderName === '') {
-            $lFind = $conn->prepare('SELECT full_name FROM brgysync_profiles WHERE barangay_id = ? AND role = "leader" LIMIT 1');
+            $lFind = $conn->prepare(
+                'SELECT full_name FROM brgysync_profiles
+                 WHERE barangay_id = ? AND role = "leader" AND batch_label = ?
+                 ORDER BY id ASC LIMIT 1'
+            );
             if ($lFind) {
-                $lFind->bind_param('i', $barangayId);
+                $lFind->bind_param('is', $barangayId, $dupBatch);
                 $lFind->execute();
                 $lr = $lFind->get_result()->fetch_assoc();
                 $leaderName = $lr['full_name'] ?? 'Unassigned';
@@ -59,7 +64,6 @@ try {
                 $leaderName = 'Unassigned';
             }
         }
-        $dupBatch = (string)($dup['batch_label'] ?? 'Batch 1');
         http_response_code(409);
         echo json_encode([
             'ok' => false,
@@ -69,32 +73,39 @@ try {
     }
 
     $currentLeaderName = '';
-    $lStmt = $conn->prepare('SELECT id, full_name FROM brgysync_profiles WHERE barangay_id = ? AND role = "leader" LIMIT 1');
+    $lStmt = $conn->prepare(
+        'SELECT id, full_name FROM brgysync_profiles
+         WHERE barangay_id = ? AND role = "leader" AND batch_label = ?
+         ORDER BY id ASC LIMIT 1'
+    );
     if (!$lStmt) {
         throw new RuntimeException('lStmt prepare failed: ' . $conn->error);
     }
-    $lStmt->bind_param('i', $barangayId);
+    $lStmt->bind_param('is', $barangayId, $batchLabel);
     $lStmt->execute();
     $existingLeaderRow = $lStmt->get_result()->fetch_assoc();
 
     if ($role === 'leader') {
         if ($existingLeaderRow) {
             http_response_code(409);
-            echo json_encode(['ok' => false, 'alert' => 'This barangay already has a leader.']);
+            echo json_encode(['ok' => false, 'alert' => "{$batchLabel} already has a leader."]);
             exit;
         }
         $currentLeaderName = $fullName;
     } else {
-        $cStmt = $conn->prepare('SELECT COUNT(*) AS cnt FROM brgysync_profiles WHERE barangay_id = ? AND role = "member"');
+        $cStmt = $conn->prepare(
+            'SELECT COUNT(*) AS cnt FROM brgysync_profiles
+             WHERE barangay_id = ? AND role = "member" AND batch_label = ?'
+        );
         if (!$cStmt) {
             throw new RuntimeException('cStmt prepare failed: ' . $conn->error);
         }
-        $cStmt->bind_param('i', $barangayId);
+        $cStmt->bind_param('is', $barangayId, $batchLabel);
         $cStmt->execute();
         $cnt = (int)($cStmt->get_result()->fetch_assoc()['cnt'] ?? 0);
         if ($cnt >= 15) {
             http_response_code(409);
-            echo json_encode(['ok' => false, 'alert' => 'Maximum of 15 members reached for this barangay.']);
+            echo json_encode(['ok' => false, 'alert' => "Maximum of 15 members reached for {$batchLabel}."]);
             exit;
         }
         $currentLeaderName = $listedByLeader !== '' ? $listedByLeader : (string)($existingLeaderRow['full_name'] ?? 'Unassigned');
@@ -144,6 +155,5 @@ try {
     echo json_encode([
         'ok' => false,
         'alert' => 'Failed to save profile.',
-        'debug' => $e->getMessage(),
     ]);
 }
