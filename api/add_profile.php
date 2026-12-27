@@ -1,210 +1,318 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
-require_api_auth();
+
 header('Content-Type: application/json; charset=utf-8');
 
-try {
-    $raw = file_get_contents('php://input');
-    $input = json_decode($raw, true);
-    if (!is_array($input) || !$input) {
-        $input = $_POST;
+if (empty($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(['ok' => false, 'error' => 'Unauthorized']);
+    exit;
+}
+
+$raw = file_get_contents('php://input');
+$data = json_decode($raw ?: '[]', true);
+if (!is_array($data)) {
+    $data = $_POST;
+}
+
+$csrf = (string)($data['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csrf)) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'Invalid CSRF token.']);
+    exit;
+}
+
+function normalize_batch_label(string $label): string {
+    $trimmed = trim($label);
+    if ($trimmed === '') {
+        return 'Batch 1';
     }
-
-    $barangayId  = (int)($input['barangay_id'] ?? 0);
-    $role        = strtolower(trim((string)($input['role'] ?? 'member'))) === 'leader' ? 'leader' : 'member';
-    $fullName    = trim(preg_replace('/\s+/', ' ', (string)($input['full_name'] ?? '')));
-    $sex         = trim((string)($input['sex'] ?? ''));
-    $birthDate   = trim((string)($input['birth_date'] ?? ''));
-    $birthDate   = $birthDate !== '' ? $birthDate : null;
-    $purok       = trim((string)($input['purok'] ?? ''));
-    $householdNo = trim((string)($input['household_no'] ?? ''));
-    $contactNo   = trim((string)($input['contact_no'] ?? ''));
-    $batchLabel  = trim(preg_replace('/\s+/', ' ', (string)($input['batch_label'] ?? 'Batch 1')));
-    if ($batchLabel === '') {
-        $batchLabel = 'Batch 1';
+    if (preg_match('/^batch\s*0*(\d+)$/i', $trimmed, $m)) {
+        return 'Batch ' . (int)$m[1];
     }
-    $listedByLeader = trim(preg_replace('/\s+/', ' ', (string)($input['listed_by_leader'] ?? '')));
+    return $trimmed;
+}
 
-    if ($barangayId <= 0 || $fullName === '') {
-        http_response_code(400);
-        echo json_encode(['ok' => false, 'alert' => 'Barangay and full name are required.']);
-        exit;
+function extract_batch_number(string $label): int {
+    if (preg_match('/(\d+)/', $label, $m)) {
+        return max(1, (int)$m[1]);
     }
+    return 1;
+}
 
-    $normName = normalize_name($fullName);
+function normalize_person_name(string $name): string {
+    $s = mb_strtolower(trim($name), 'UTF-8');
+    $s = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $s);
+    $s = preg_replace('/\s+/u', ' ', $s);
+    return trim((string)$s);
+}
 
-    $dupStmt = $conn->prepare(
-        'SELECT bp.barangay_id, bp.full_name, bp.role, bp.batch_label, bp.listed_by_leader, b.name AS barangay_name
-         FROM brgysync_profiles bp
-         JOIN barangays b ON b.id = bp.barangay_id
-         WHERE bp.norm_name = ? LIMIT 1'
-    );
-    if (!$dupStmt) {
-        throw new RuntimeException('dupStmt prepare failed: ' . $conn->error);
+$barangayId = (int)($data['barangay_id'] ?? 0);
+$fullName = trim((string)($data['full_name'] ?? ''));
+$designation = trim((string)($data['designation'] ?? ($data['role'] ?? 'Member')));
+$batchLabel = normalize_batch_label((string)($data['batch_label'] ?? 'Batch 1'));
+$sex = trim((string)($data['sex'] ?? ''));
+$birthDate = trim((string)($data['birth_date'] ?? ''));
+$purok = trim((string)($data['purok'] ?? ''));
+$allowNearDup = !empty($data['allow_near_duplicate']);
+
+if ($barangayId <= 0 || $fullName === '') {
+    http_response_code(422);
+    echo json_encode(['ok' => false, 'error' => 'Barangay and full name are required.']);
+    exit;
+}
+
+$roleValue = (strcasecmp($designation, 'Leader') === 0) ? 'leader' : 'member';
+$designationValue = ($roleValue === 'leader') ? 'Leader' : 'Member';
+
+$cols = [];
+$colRes = $conn->query('SHOW COLUMNS FROM brgysync_profiles');
+if ($colRes) {
+    while ($c = $colRes->fetch_assoc()) {
+        $cols[] = $c['Field'];
     }
-    $dupStmt->bind_param('s', $normName);
-    $dupStmt->execute();
-    $dup = $dupStmt->get_result()->fetch_assoc();
+}
+$hasDesignation = in_array('designation', $cols, true);
+$hasRole = in_array('role', $cols, true);
+$hasBatchLabel = in_array('batch_label', $cols, true);
+$hasListedByLeader = in_array('listed_by_leader', $cols, true);
+$hasNormName = in_array('norm_name', $cols, true);
 
-    if ($dup) {
-        $dupBarangayId = (int)($dup['barangay_id'] ?? $barangayId);
-        $dupBatch = trim((string)($dup['batch_label'] ?? 'Batch 1'));
-        if ($dupBatch === '') {
-            $dupBatch = 'Batch 1';
+$normName = normalize_person_name($fullName);
+
+// Fetch existing profiles to detect exact/normalized duplicates
+$selectFields = ['id', 'barangay_id', 'full_name'];
+$selectFields[] = $hasRole ? 'role' : ($hasDesignation ? 'designation AS role' : "'member' AS role");
+$selectFields[] = $hasBatchLabel ? 'batch_label' : "'Batch 1' AS batch_label";
+$selectFields[] = $hasListedByLeader ? 'listed_by_leader' : "'' AS listed_by_leader";
+
+$dupSql = 'SELECT ' . implode(', ', $selectFields) . ' FROM brgysync_profiles';
+$dupRes = $conn->query($dupSql);
+$matchedDup = null;
+
+if ($dupRes) {
+    while ($row = $dupRes->fetch_assoc()) {
+        $existingNorm = normalize_person_name((string)($row['full_name'] ?? ''));
+        if ($existingNorm !== '' && $existingNorm === $normName) {
+            $matchedDup = $row;
+            break;
         }
-        $dupBatchNum = preg_match('/(\d+)/', $dupBatch, $m) ? (int)$m[1] : 1;
+    }
+}
 
-        $leaderName = '';
-        $lFind = $conn->prepare(
-            'SELECT full_name, batch_label FROM brgysync_profiles
-             WHERE barangay_id = ? AND LOWER(role) = "leader"
-             ORDER BY id ASC'
+if ($matchedDup !== null && !$allowNearDup) {
+    $dupBarangayId = (int)$matchedDup['barangay_id'];
+    $dupBatch = normalize_batch_label((string)($matchedDup['batch_label'] ?? 'Batch 1'));
+    $dupBatchNum = extract_batch_number($dupBatch);
+
+    $brgyName = 'Folder';
+    $bStmt = $conn->prepare('SELECT name FROM barangays WHERE id = ? LIMIT 1');
+    if ($bStmt) {
+        $bStmt->bind_param('i', $dupBarangayId);
+        $bStmt->execute();
+        $bRow = $bStmt->get_result()->fetch_assoc();
+        if ($bRow && !empty($bRow['name'])) {
+            $brgyName = (string)$bRow['name'];
+        }
+    }
+
+    // Batch-aware leader resolution: always prefer the leader of the duplicate's own batch
+    $leaderName = '';
+    $roleCol = $hasRole ? 'role' : ($hasDesignation ? 'designation' : "''");
+    $batchCol = $hasBatchLabel ? 'batch_label' : "'Batch 1'";
+    $listedCol = $hasListedByLeader ? 'listed_by_leader' : "''";
+
+    $lStmt = $conn->prepare(
+        "SELECT full_name, {$roleCol} AS role_val, {$batchCol} AS batch_val, {$listedCol} AS listed_val
+         FROM brgysync_profiles
+         WHERE barangay_id = ?
+         ORDER BY id ASC"
+    );
+
+    $exactBatchLeader = '';
+    $batch1Leader = '';
+    $exactBatchListed = '';
+    $batch1Listed = '';
+
+    if ($lStmt) {
+        $lStmt->bind_param('i', $dupBarangayId);
+        $lStmt->execute();
+        $lRes = $lStmt->get_result();
+        while ($r = $lRes->fetch_assoc()) {
+            $rName = trim((string)($r['full_name'] ?? ''));
+            $rRole = strtolower(trim((string)($r['role_val'] ?? '')));
+            $rBatch = normalize_batch_label((string)($r['batch_val'] ?? 'Batch 1'));
+            $rNum = extract_batch_number($rBatch);
+            $rListed = trim((string)($r['listed_val'] ?? ''));
+
+            if ($rRole === 'leader' && $rName !== '') {
+                if ($rNum === $dupBatchNum && $exactBatchLeader === '') {
+                    $exactBatchLeader = $rName;
+                }
+                if ($rNum === 1 && $batch1Leader === '') {
+                    $batch1Leader = $rName;
+                }
+            }
+
+            if ($rListed !== '' && strcasecmp($rListed, 'Unassigned') !== 0) {
+                if ($rNum === $dupBatchNum && $exactBatchListed === '') {
+                    $exactBatchListed = $rListed;
+                }
+                if ($rNum === 1 && $batch1Listed === '') {
+                    $batch1Listed = $rListed;
+                }
+            }
+        }
+    }
+
+    $dupListed = trim((string)($matchedDup['listed_by_leader'] ?? ''));
+
+    if ($exactBatchLeader !== '') {
+        $leaderName = $exactBatchLeader;
+    } elseif ($dupBatchNum === 1 && $batch1Leader !== '') {
+        $leaderName = $batch1Leader;
+    } elseif ($dupBatchNum === 1 && $batch1Listed !== '') {
+        $leaderName = $batch1Listed;
+    } elseif ($dupListed !== '' && strcasecmp($dupListed, 'Unassigned') !== 0 && extract_batch_number($dupBatch) === $dupBatchNum) {
+        $leaderName = $dupListed;
+    } elseif ($exactBatchListed !== '') {
+        $leaderName = $exactBatchListed;
+    } else {
+        $leaderName = 'Unassigned';
+    }
+
+    http_response_code(409);
+    echo json_encode([
+        'ok' => false,
+        'duplicate' => true,
+        'error' => sprintf(
+            'Duplicate blocked: "%s" is already recorded in %s (%s) under Leader: %s.',
+            $matchedDup['full_name'],
+            $brgyName,
+            $dupBatch,
+            $leaderName
+        ),
+        'barangay_name' => $brgyName,
+        'batch_label' => $dupBatch,
+        'leader_name' => $leaderName,
+    ]);
+    exit;
+}
+
+// Determine listed_by_leader for the new record within its own batch
+$listedByLeaderValue = '';
+if ($hasListedByLeader) {
+    if ($roleValue === 'leader') {
+        $listedByLeaderValue = $fullName;
+    } else {
+        $targetBatchNum = extract_batch_number($batchLabel);
+        $roleCol = $hasRole ? 'role' : ($hasDesignation ? 'designation' : "''");
+        $batchCol = $hasBatchLabel ? 'batch_label' : "'Batch 1'";
+        $findLeader = $conn->prepare(
+            "SELECT full_name, {$batchCol} AS batch_val
+             FROM brgysync_profiles
+             WHERE barangay_id = ? AND LOWER({$roleCol}) = 'leader'
+             ORDER BY id ASC"
         );
-        if ($lFind) {
-            $lFind->bind_param('i', $dupBarangayId);
-            $lFind->execute();
-            $res = $lFind->get_result();
-            $exactBatchLeader = '';
-            $batch1Leader = '';
-            $firstLeader = '';
-            while ($lr = $res->fetch_assoc()) {
-                $rowLeader = trim((string)($lr['full_name'] ?? ''));
-                if ($rowLeader === '') {
-                    continue;
-                }
-                if ($firstLeader === '') {
-                    $firstLeader = $rowLeader;
-                }
-                $rowBatch = trim((string)($lr['batch_label'] ?? ''));
-                $rowNum = preg_match('/(\d+)/', $rowBatch, $rm) ? (int)$rm[1] : 0;
-                if ($rowNum === 1 && $batch1Leader === '') {
-                    $batch1Leader = $rowLeader;
-                }
-                if (strcasecmp($rowBatch, $dupBatch) === 0 || ($rowNum > 0 && $rowNum === $dupBatchNum)) {
-                    $exactBatchLeader = $rowLeader;
+        if ($findLeader) {
+            $findLeader->bind_param('i', $barangayId);
+            $findLeader->execute();
+            $fRes = $findLeader->get_result();
+            while ($fr = $fRes->fetch_assoc()) {
+                $fBatch = normalize_batch_label((string)($fr['batch_val'] ?? 'Batch 1'));
+                if (extract_batch_number($fBatch) === $targetBatchNum) {
+                    $listedByLeaderValue = trim((string)($fr['full_name'] ?? ''));
                     break;
                 }
             }
-            if ($exactBatchLeader !== '') {
-                $leaderName = $exactBatchLeader;
-            } elseif ($dupBatchNum === 1 && $batch1Leader !== '') {
-                $leaderName = $batch1Leader;
-            } else {
-                $leaderName = trim((string)($dup['listed_by_leader'] ?? ''));
-                if ($leaderName === '') {
-                    $leaderName = $firstLeader;
-                }
+        }
+        if ($listedByLeaderValue === '') {
+            $listedByLeaderValue = 'Unassigned';
+        }
+    }
+}
+
+$insertCols = ['barangay_id', 'full_name', 'sex', 'birth_date', 'purok'];
+$placeholders = ['?', '?', '?', '?', '?'];
+$types = 'issss';
+$params = [$barangayId, $fullName, $sex, $birthDate, $purok];
+
+if ($hasDesignation) {
+    $insertCols[] = 'designation';
+    $placeholders[] = '?';
+    $types .= 's';
+    $params[] = $designationValue;
+}
+if ($hasRole) {
+    $insertCols[] = 'role';
+    $placeholders[] = '?';
+    $types .= 's';
+    $params[] = $roleValue;
+}
+if ($hasBatchLabel) {
+    $insertCols[] = 'batch_label';
+    $placeholders[] = '?';
+    $types .= 's';
+    $params[] = $batchLabel;
+}
+if ($hasListedByLeader) {
+    $insertCols[] = 'listed_by_leader';
+    $placeholders[] = '?';
+    $types .= 's';
+    $params[] = $listedByLeaderValue;
+}
+if ($hasNormName) {
+    $insertCols[] = 'norm_name';
+    $placeholders[] = '?';
+    $types .= 's';
+    $params[] = $normName;
+}
+
+$sql = 'INSERT INTO brgysync_profiles (' . implode(', ', $insertCols) . ') VALUES (' . implode(', ', $placeholders) . ')';
+$stmt = $conn->prepare($sql);
+if (!$stmt) {
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Failed to prepare insert statement.']);
+    exit;
+}
+
+$stmt->bind_param($types, ...$params);
+if (!$stmt->execute()) {
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Failed to save resident profile.']);
+    exit;
+}
+
+$newId = (int)$conn->insert_id;
+
+// If a leader is added/saved for a batch, sync listed_by_leader only for members in that same batch
+if ($roleValue === 'leader' && $hasListedByLeader && $hasBatchLabel) {
+    $targetBatchNum = extract_batch_number($batchLabel);
+    $roleCol = $hasRole ? 'role' : ($hasDesignation ? 'designation' : "''");
+    $syncStmt = $conn->prepare(
+        "SELECT id, batch_label
+         FROM brgysync_profiles
+         WHERE barangay_id = ? AND LOWER({$roleCol}) <> 'leader'"
+    );
+    if ($syncStmt) {
+        $syncStmt->bind_param('i', $barangayId);
+        $syncStmt->execute();
+        $sRes = $syncStmt->get_result();
+        $updStmt = $conn->prepare('UPDATE brgysync_profiles SET listed_by_leader = ? WHERE id = ?');
+        while ($sr = $sRes->fetch_assoc()) {
+            $sBatch = normalize_batch_label((string)($sr['batch_label'] ?? 'Batch 1'));
+            if (extract_batch_number($sBatch) === $targetBatchNum && $updStmt) {
+                $sid = (int)$sr['id'];
+                $updStmt->bind_param('si', $fullName, $sid);
+                $updStmt->execute();
             }
         }
-
-        if ($leaderName === '') {
-            $leaderName = 'Unassigned';
-        }
-
-        http_response_code(409);
-        echo json_encode([
-            'ok' => false,
-            'alert' => "Duplicate blocked: \"{$dup['full_name']}\" is already recorded in {$dup['barangay_name']} ({$dupBatch}) under Leader: {$leaderName}."
-        ]);
-        exit;
     }
-
-    $currentLeaderName = '';
-    $lStmt = $conn->prepare(
-        'SELECT id, full_name FROM brgysync_profiles
-         WHERE barangay_id = ? AND LOWER(role) = "leader" AND batch_label = ?
-         ORDER BY id ASC LIMIT 1'
-    );
-    if (!$lStmt) {
-        throw new RuntimeException('lStmt prepare failed: ' . $conn->error);
-    }
-    $lStmt->bind_param('is', $barangayId, $batchLabel);
-    $lStmt->execute();
-    $existingLeaderRow = $lStmt->get_result()->fetch_assoc();
-
-    if ($role === 'leader') {
-        if ($existingLeaderRow) {
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'alert' => "{$batchLabel} already has a leader."]);
-            exit;
-        }
-        $currentLeaderName = $fullName;
-    } else {
-        $cStmt = $conn->prepare(
-            'SELECT COUNT(*) AS cnt FROM brgysync_profiles
-             WHERE barangay_id = ? AND LOWER(role) = "member" AND batch_label = ?'
-        );
-        if (!$cStmt) {
-            throw new RuntimeException('cStmt prepare failed: ' . $conn->error);
-        }
-        $cStmt->bind_param('is', $barangayId, $batchLabel);
-        $cStmt->execute();
-        $cnt = (int)($cStmt->get_result()->fetch_assoc()['cnt'] ?? 0);
-        if ($cnt >= 15) {
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'alert' => "Maximum of 15 members reached for {$batchLabel}."]);
-            exit;
-        }
-        $currentLeaderName = $listedByLeader !== '' ? $listedByLeader : (string)($existingLeaderRow['full_name'] ?? 'Unassigned');
-    }
-
-    $encodedBy = $_SESSION['email'] ?? 'admin@brgysync.local';
-    $ins = $conn->prepare(
-        'INSERT INTO brgysync_profiles
-            (barangay_id, role, batch_label, listed_by_leader, full_name, norm_name, sex, birth_date, purok, household_no, contact_no, encoded_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    );
-    if (!$ins) {
-        throw new RuntimeException('ins prepare failed: ' . $conn->error);
-    }
-    $ins->bind_param(
-        'isssssssssss',
-        $barangayId,
-        $role,
-        $batchLabel,
-        $currentLeaderName,
-        $fullName,
-        $normName,
-        $sex,
-        $birthDate,
-        $purok,
-        $householdNo,
-        $contactNo,
-        $encodedBy
-    );
-
-    if (!$ins->execute()) {
-        if ($conn->errno === 1062) {
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'alert' => "Duplicate blocked: \"{$fullName}\" already exists."]);
-            exit;
-        }
-        throw new RuntimeException('ins execute failed: ' . $ins->error);
-    }
-
-    if ($role === 'leader') {
-        $syncSql = 'UPDATE brgysync_profiles
-                    SET listed_by_leader = ?
-                    WHERE barangay_id = ?
-                      AND batch_label = ?
-                      AND LOWER(role) = "member"
-                      AND (listed_by_leader IS NULL OR TRIM(listed_by_leader) = "" OR LOWER(TRIM(listed_by_leader)) = "unassigned")';
-        $syncStmt = $conn->prepare($syncSql);
-        if ($syncStmt) {
-            $syncStmt->bind_param('sis', $fullName, $barangayId, $batchLabel);
-            $syncStmt->execute();
-        }
-    }
-
-    echo json_encode([
-        'ok' => true,
-        'message' => "Saved \"{$fullName}\" as {$role} in {$batchLabel} (Leader: {$currentLeaderName})."
-    ]);
-} catch (Throwable $e) {
-    error_log('add_profile.php error: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode([
-        'ok' => false,
-        'alert' => 'Failed to save profile.',
-    ]);
 }
+
+echo json_encode([
+    'ok' => true,
+    'id' => $newId,
+    'batch_label' => $batchLabel,
+    'listed_by_leader' => $listedByLeaderValue,
+]);
