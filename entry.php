@@ -29,25 +29,47 @@ if ($selectedBarangayId <= 0 && !empty($barangays)) {
   $selectedBarangayId = $barangays[0]['id'];
 }
 
+$cols = [];
+$colRes = $conn->query('SHOW COLUMNS FROM brgysync_profiles');
+if ($colRes) {
+  while ($c = $colRes->fetch_assoc()) {
+    $cols[] = $c['Field'];
+  }
+}
+$hasDesignation = in_array('designation', $cols, true);
+$hasRole = in_array('role', $cols, true);
+$desigSelect = $hasDesignation ? 'designation' : "'Member' AS designation";
+$roleSelect = $hasRole ? 'role' : "'' AS role";
+
 $leadersByBarangay = [];
 $resLeaders = $conn->query(
-  "SELECT barangay_id, full_name, listed_by_leader, designation, role
+  "SELECT id, barangay_id, full_name, {$desigSelect}, {$roleSelect}
    FROM brgysync_profiles
-   ORDER BY full_name ASC"
+   ORDER BY id ASC"
 );
 if ($resLeaders) {
   while ($row = $resLeaders->fetch_assoc()) {
+    $isLeader = strtolower(trim((string)($row['designation'] ?? ''))) === 'leader'
+      || strtolower(trim((string)($row['role'] ?? ''))) === 'leader';
+    if (!$isLeader) {
+      continue;
+    }
     $bId = (int)$row['barangay_id'];
+    $candidate = trim((string)($row['full_name'] ?? ''));
+    if ($candidate === '') {
+      continue;
+    }
     if (!isset($leadersByBarangay[$bId])) {
       $leadersByBarangay[$bId] = [];
     }
-    $isLeader = strtolower((string)($row['designation'] ?? '')) === 'leader'
-      || strtolower((string)($row['role'] ?? '')) === 'leader';
-    $candidate = $isLeader
-      ? trim((string)$row['full_name'])
-      : trim((string)($row['listed_by_leader'] ?? ''));
-
-    if ($candidate !== '' && !in_array($candidate, $leadersByBarangay[$bId], true)) {
+    $exists = false;
+    foreach ($leadersByBarangay[$bId] as $existing) {
+      if (strcasecmp($existing, $candidate) === 0) {
+        $exists = true;
+        break;
+      }
+    }
+    if (!$exists) {
       $leadersByBarangay[$bId][] = $candidate;
     }
   }
@@ -409,16 +431,20 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
 
     function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    } 
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
     function normalizeName(v) {
       return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function normalizeLeaderKey(v) {
+      return String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
     }
 
     function tokenizeName(v) {
@@ -483,39 +509,35 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
     function registerBarangayLeader(barangayId, leaderName) {
       const key = String(Number(barangayId));
-      const clean = String(leaderName || '').trim();
+      const clean = String(leaderName || '').trim().replace(/\s+/g, ' ');
       if (!clean) return;
       if (!Array.isArray(leadersByBarangay[key])) {
         leadersByBarangay[key] = [];
       }
-      if (!leadersByBarangay[key].some((n) => normalizeName(n) === normalizeName(clean))) {
+      if (!leadersByBarangay[key].some((n) => normalizeLeaderKey(n) === normalizeLeaderKey(clean))) {
         leadersByBarangay[key].push(clean);
-        leadersByBarangay[key].sort((a, b) => a.localeCompare(b));
       }
     }
 
     function renderLeaderChoices(preferredLeader = '') {
       const key = String(Number(selectedPlaceId || barangaySelect.value || 0));
       const list = Array.isArray(leadersByBarangay[key]) ? leadersByBarangay[key] : [];
-      const currentValue = preferredLeader || leaderSelect.value;
+      const currentValue = preferredLeader || listedByLeaderInput.value.trim() || leaderSelect.value;
+      const currentKey = normalizeLeaderKey(currentValue);
 
       leaderSelect.innerHTML = [
         '<option value="">Select leader for this barangay</option>',
         ...list.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`),
       ].join('');
 
-      if (currentValue && list.some((n) => n === currentValue)) {
-        leaderSelect.value = currentValue;
-      }
+      const matched = list.find((n) => normalizeLeaderKey(n) === currentKey);
+      leaderSelect.value = matched || '';
 
       bulkLeaderSelect.innerHTML = [
         '<option value="">Select leader for this barangay</option>',
         ...list.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`),
       ].join('');
-
-      if (currentValue && list.some((n) => n === currentValue)) {
-        bulkLeaderSelect.value = currentValue;
-      }
+      bulkLeaderSelect.value = matched || '';
     }
 
     function syncDesignationLeaderState() {
@@ -538,6 +560,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     barangaySelect.addEventListener('change', () => {
       selectedPlaceId = Number(barangaySelect.value);
       listedByLeaderInput.value = '';
+      leaderSelect.value = '';
       renderLeaderChoices();
     });
 
@@ -551,15 +574,11 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     });
 
     leaderSelect.addEventListener('change', () => {
-      if (leaderSelect.value) {
-        listedByLeaderInput.value = leaderSelect.value;
-      }
+      listedByLeaderInput.value = leaderSelect.value || '';
     });
 
     bulkLeaderSelect.addEventListener('change', () => {
-      if (bulkLeaderSelect.value) {
-        bulkBatchLeaderInput.value = bulkLeaderSelect.value;
-      }
+      bulkBatchLeaderInput.value = bulkLeaderSelect.value || '';
     });
 
     const nameHistoryBox = document.getElementById('nameHistoryBox');
@@ -716,9 +735,17 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     document.getElementById('profileForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const desigVal = designationSelect.value;
-      const fullNameVal = fullNameInput.value.trim();
-      const typedLeader = listedByLeaderInput.value.trim();
-      const chosenLeader = typedLeader || leaderSelect.value.trim() || (desigVal === 'Leader' ? fullNameVal : '');
+      const fullNameVal = fullNameInput.value.trim().replace(/\s+/g, ' ');
+      const typedLeader = listedByLeaderInput.value.trim().replace(/\s+/g, ' ');
+      const selectedLeader = leaderSelect.value.trim().replace(/\s+/g, ' ');
+      const chosenLeader = desigVal === 'Leader'
+        ? fullNameVal
+        : (typedLeader || selectedLeader);
+
+      if (desigVal !== 'Leader' && !chosenLeader) {
+        showToast('Please select or type an assigned leader for this member.', true);
+        return;
+      }
 
       const payload = {
         barangay_id: Number(barangaySelect.value),
@@ -740,14 +767,11 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         if (desigVal === 'Leader') {
           registerBarangayLeader(payload.barangay_id, payload.full_name);
         }
-        if (payload.listed_by_leader) {
-          registerBarangayLeader(payload.barangay_id, payload.listed_by_leader);
-        }
 
         selectedPlaceId = Number(payload.barangay_id);
         const keepLeader = desigVal === 'Leader' ? payload.full_name : payload.listed_by_leader;
         document.getElementById('profileForm').reset();
-        listedByLeaderInput.value = '';
+        listedByLeaderInput.value = keepLeader;
         listedByLeaderInput.classList.add('hidden');
         nameHistoryBox.classList.add('hidden');
         nameHistoryBox.innerHTML = '';
@@ -755,7 +779,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         allowNearDuplicateCheckbox.checked = false;
         renderSelect();
         renderLeaderChoices(keepLeader);
-        showToast(`${desigVal} saved under ${keepLeader || 'barangay'}. Click "Barangays" to view it.`);
+        showToast(`${desigVal} saved under ${keepLeader}. Click "Barangays" to view it.`);
       } catch (err) {
         if (err.code === 'NEAR_DUPLICATE') {
           nearDuplicateWrap.classList.remove('hidden');
@@ -786,7 +810,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     let rowsPasteTimer = null;
 
     function getBulkLeaderValue() {
-      return bulkBatchLeaderInput.value.trim() || bulkLeaderSelect.value.trim();
+      return (bulkBatchLeaderInput.value.trim() || bulkLeaderSelect.value.trim()).replace(/\s+/g, ' ');
     }
 
     function applyImportResult(data) {
@@ -839,10 +863,6 @@ Dela Cruz, Marco Antonio	Amaga	Male"
           batch_leader: leaderName,
           allow_near_duplicate: bulkAllowNearDup.checked,
         });
-        if (leaderName) {
-          registerBarangayLeader(selectedPlaceId, leaderName);
-          renderLeaderChoices(leaderName);
-        }
         bulkProfilesInput.value = '';
         applyImportResult(data);
       } catch (err) {
@@ -877,10 +897,6 @@ Dela Cruz, Marco Antonio	Amaga	Male"
           throw new Error(data.error || 'File import failed.');
         }
 
-        if (leaderName) {
-          registerBarangayLeader(selectedPlaceId, leaderName);
-          renderLeaderChoices(leaderName);
-        }
         bulkProfilesFile.value = '';
         applyImportResult(data);
       } catch (err) {

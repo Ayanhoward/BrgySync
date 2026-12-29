@@ -638,29 +638,22 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
     let kpiSlide = 0;
 
+    function normLeaderName(v) {
+      return String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
     function getFolderLeadersOrdered(rows) {
       const leaders = [];
       const seen = new Set();
 
-      const addLeader = (raw) => {
-        const clean = String(raw || '').trim();
-        if (!clean) return;
-        const key = clean.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          leaders.push(clean);
-        }
-      };
-
       rows.forEach((r) => {
         if ((r.designation || '').toLowerCase() === 'leader') {
-          addLeader(r.full_name);
-        }
-      });
-
-      rows.forEach((r) => {
-        if ((r.designation || '').toLowerCase() !== 'leader') {
-          addLeader(r.listed_by_leader);
+          const clean = String(r.full_name || '').trim().replace(/\s+/g, ' ');
+          const key = normLeaderName(clean);
+          if (clean && !seen.has(key)) {
+            seen.add(key);
+            leaders.push(clean);
+          }
         }
       });
 
@@ -669,13 +662,14 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
     function getLeaderKey(profile, folderRows = []) {
       if ((profile?.designation || '').toLowerCase() === 'leader') {
-        return (profile.full_name || '').trim() || 'Unassigned Leader';
+        return String(profile.full_name || '').trim().replace(/\s+/g, ' ') || 'Unassigned Leader';
       }
-      const attributed = String(profile?.listed_by_leader || '').trim();
-      if (attributed) return attributed;
+      const attributed = String(profile?.listed_by_leader || '').trim().replace(/\s+/g, ' ');
+      if (!attributed) return 'Unassigned Leader';
 
-      const leaders = getFolderLeadersOrdered(folderRows);
-      return leaders[0] || 'Unassigned Leader';
+      const activeLeaders = getFolderLeadersOrdered(folderRows);
+      const match = activeLeaders.find((l) => normLeaderName(l) === normLeaderName(attributed));
+      return match || `${attributed} (Former Leader)`;
     }
 
     function getFolderLeaderSummary(rows, fallback = 'Unassigned') {
@@ -922,7 +916,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
-      } 
+      }
 
       function normalizeText(value) {
         return String(value ?? '')
