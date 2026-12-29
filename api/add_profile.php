@@ -131,10 +131,9 @@ if ($matchedDup !== null && !$allowNearDup) {
         'ok' => false,
         'duplicate' => true,
         'error' => sprintf(
-            'Duplicate blocked: "%s" is already recorded in %s (%s) under Leader: %s.',
+            'Duplicate blocked: "%s" is already recorded in %s under Leader: %s.',
             $matchedDup['full_name'],
             $brgyName,
-            $dupBatch,
             $leaderName
         ),
         'barangay_name' => $brgyName,
