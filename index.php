@@ -93,8 +93,8 @@ if ($requestedFolderId > 0) {
 
 function navClass(bool $active): string {
   return $active
-    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166534] text-white shadow-sm'
-    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/85 hover:bg-white border border-emerald-200 text-[#14532D]';
+    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5132] text-white shadow-xs'
+    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/90 hover:bg-white border border-emerald-900/15 text-[#0f3d26]';
 }
 ?>
 <!doctype html>
@@ -106,22 +106,25 @@ function navClass(bool $active): string {
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --bg-canvas: #f3f7f4;
+      --bg-canvas: #f1f5f3;
       --surface: #ffffff;
-      --border-soft: #d4e5da;
-      --ink-primary: #0f291e;
-      --accent: #14532d;
+      --border-soft: #d7e4dc;
+      --ink-primary: #0f2419;
+      --accent: #0f5132;
     }
     html, body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
-      background: radial-gradient(circle at top right, #e6f2ea 0%, var(--bg-canvas) 55%);
+      background: radial-gradient(circle at top right, #e3efe8 0%, var(--bg-canvas) 52%);
       color: var(--ink-primary);
       -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     }
     #searchDropdown, #previewFolderList {
       -webkit-overflow-scrolling: touch;
@@ -131,8 +134,9 @@ function navClass(bool $active): string {
       user-select: none;
     }
     .surface-card {
+      background: var(--surface);
       border-color: var(--border-soft);
-      box-shadow: 0 1px 2px rgba(15, 41, 30, 0.04), 0 10px 24px -18px rgba(15, 41, 30, 0.24);
+      box-shadow: 0 1px 2px rgba(15, 36, 25, 0.04), 0 14px 30px -24px rgba(15, 36, 25, 0.25);
     }
     .kpi-accent {
       border-left: 3px solid var(--accent);
@@ -148,39 +152,40 @@ function navClass(bool $active): string {
     }
     @media print {
       .no-print { display: none !important; }
-      body { background: #ffffff !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .surface-card { box-shadow: none !important; border-color: #cbd5e1 !important; }
     }
   </style>
 </head>
-<body class="min-h-screen text-slate-800 antialiased">
-  <header class="no-print sticky top-0 z-20 relative overflow-hidden bg-[#DCECE2] border-b border-emerald-200/80 shadow-xs">
+<body class="min-h-screen antialiased">
+  <header class="no-print sticky top-0 z-20 relative overflow-hidden bg-[#dcebe2] border-b border-emerald-900/10 shadow-2xs">
     <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
       alt=""
       aria-hidden="true"
-      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-65 brightness-110 contrast-105 scale-105"
+      class="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-center opacity-55 brightness-105 contrast-105 scale-105"
       onerror="this.remove();"
     />
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DCECE2]/80 via-[#DCECE2]/35 to-[#DCECE2]/80"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#d7e8de]/90 via-[#d7e8de]/55 to-[#d7e8de]/90"
     ></div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <div class="relative h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
+      <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+        <div class="relative h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-white border border-emerald-900/15 shadow-xs overflow-hidden flex items-center justify-center shrink-0">
           <img
             src="logo.png"
             alt="BrgySync Logo"
             class="h-full w-full object-contain p-0.5"
             onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
           />
-          <span class="hidden font-bold tracking-tight text-[#14532D] text-sm">BS</span>
+          <span class="hidden font-bold tracking-tight text-[#0f3d26] text-sm">BS</span>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="font-bold text-sm sm:text-lg tracking-tight text-[#14532D] truncate">BrgySync Registry</h1>
-            <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-white/95 border border-emerald-300 text-[#166534]">
+            <h1 class="font-bold text-sm sm:text-lg tracking-tight text-[#0f3d26] truncate">BrgySync Registry</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-white/95 border border-emerald-900/15 text-[#0f5132]">
               Unique Lock Active
             </span>
           </div>
@@ -189,12 +194,12 @@ function navClass(bool $active): string {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <span class="px-3 py-1.5 rounded-lg bg-white/90 border border-emerald-200 text-xs font-medium text-[#14532D]">
+        <span class="px-3 py-1.5 rounded-lg bg-white/90 border border-emerald-900/15 text-xs font-medium text-[#0f3d26]">
           <?= htmlspecialchars($adminName) ?>
         </span>
         <a
           href="logout.php"
-          class="px-3.5 py-2 rounded-lg bg-rose-50/95 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
+          class="px-3.5 py-2 rounded-lg bg-white/90 hover:bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 transition"
         >
           Sign Out
         </a>
@@ -210,35 +215,36 @@ function navClass(bool $active): string {
   </header>
 
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
-    <div id="toastBanner" class="no-print hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+    <div id="toastBanner" class="no-print hidden rounded-xl border px-4 py-3 text-sm font-medium shadow-xs"></div>
 
     <?php if ($page === 'home'): ?>
-      <section class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section class="surface-card rounded-2xl border p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="space-y-1.5 max-w-2xl">
-          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D]">Welcome to BrgySync</h2>
-          <p class="text-xs sm:text-sm text-slate-600">
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-[#0f5132]">Municipal Registry Portal</p>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#0f3d26]">Welcome to BrgySync</h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Manage multi-barangay resident records for the Municipality of Barobo with global duplicate prevention, leader-based grouping, and fast folder browsing.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <a href="index.php?page=barangays" class="px-4 py-2.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold transition shadow-sm">
+          <a href="index.php?page=barangays" class="px-4 py-2.5 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-xs font-semibold transition shadow-xs">
             Open Barangay Folders
           </a>
-          <a href="entry.php" class="px-4 py-2.5 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-[#14532D] text-xs font-semibold transition">
+          <a href="entry.php" class="px-4 py-2.5 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-900/15 text-[#0f3d26] text-xs font-semibold transition">
             + Register Resident
           </a>
         </div>
       </section>
 
       <section class="grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
-        <div class="surface-card lg:col-span-3 rounded-2xl bg-white/80 border border-emerald-200/80 p-2.5 sm:p-3 space-y-2">
+        <div class="surface-card lg:col-span-3 rounded-2xl border p-3 sm:p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-1">
             <span id="kpiSlideLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               Registry Overview · Synced with Active Folder
             </span>
             <span
               id="folderQuotaBadge"
-              class="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-900"
+              class="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-100/90 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-950"
             >
               Ready
             </span>
@@ -247,7 +253,7 @@ function navClass(bool $active): string {
           <div
             id="kpiCarouselViewport"
             tabindex="0"
-            class="overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+            class="overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700/25"
           >
             <div
               id="kpiCarouselTrack"
@@ -255,37 +261,37 @@ function navClass(bool $active): string {
               data-slide="0"
             >
               <div class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
+                <div class="kpi-accent rounded-xl bg-[#fafcfb] border border-emerald-900/10 p-3.5 sm:p-4">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registered Places</p>
-                  <p id="kpiPlaces" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiPlaces" class="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#0f3d26] tabular-nums">0</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Active barangay folders</p>
                 </div>
-                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
+                <div class="kpi-accent rounded-xl bg-[#fafcfb] border border-emerald-900/10 p-3.5 sm:p-4">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned Leaders</p>
-                  <p id="kpiLeaders" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiLeaders" class="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#0f3d26] tabular-nums">0</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Across barangay folders</p>
                 </div>
-                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
+                <div class="kpi-accent rounded-xl bg-[#fafcfb] border border-emerald-900/10 p-3.5 sm:p-4">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Members</p>
-                  <p id="kpiMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiMembers" class="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#0f3d26] tabular-nums">0</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Grouped under leaders</p>
                 </div>
               </div>
 
               <div class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
+                <div class="kpi-accent rounded-xl bg-[#fafcfb] border border-emerald-900/10 p-3.5 sm:p-4">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Folder Members</p>
-                  <p id="kpiFolderMembers" class="mt-1 sm:mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#14532D] tabular-nums">0</p>
+                  <p id="kpiFolderMembers" class="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#0f3d26] tabular-nums">0</p>
                   <p id="kpiFolderPlaceSub" class="mt-1 text-[11px] sm:text-xs text-slate-500 truncate">Active barangay</p>
                 </div>
-                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
+                <div class="kpi-accent rounded-xl bg-[#fafcfb] border border-emerald-900/10 p-3.5 sm:p-4">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Folder Leader</p>
-                  <p id="kpiFolderLeader" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">Unassigned</p>
+                  <p id="kpiFolderLeader" class="mt-1.5 text-lg sm:text-xl font-bold text-[#0f3d26] truncate">Unassigned</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Primary group leader</p>
                 </div>
-                <div class="kpi-accent rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
+                <div class="kpi-accent rounded-xl bg-[#fafcfb] border border-emerald-900/10 p-3.5 sm:p-4">
                   <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Leader Groups</p>
-                  <p id="kpiFolderGroups" class="mt-1 sm:mt-1.5 text-lg sm:text-xl font-bold text-[#14532D] truncate">0</p>
+                  <p id="kpiFolderGroups" class="mt-1.5 text-lg sm:text-xl font-bold text-[#0f3d26] truncate">0</p>
                   <p class="mt-1 text-[11px] sm:text-xs text-slate-500">Active leader rosters</p>
                 </div>
               </div>
@@ -297,7 +303,7 @@ function navClass(bool $active): string {
           id="activeFolderCard"
           tabindex="0"
           aria-label="Active Folder — swipe or use arrows to browse barangays"
-          class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+          class="surface-card rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-emerald-700/25"
         >
           <div class="flex items-center justify-between gap-1.5">
             <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Folder</p>
@@ -306,13 +312,13 @@ function navClass(bool $active): string {
               <select
                 id="activeFolderJump"
                 aria-label="Jump to barangay folder"
-                class="rounded-md border border-emerald-200 bg-[#F7FCF8] px-1.5 py-0.5 text-[10px] font-semibold text-[#14532D] max-w-[110px]"
+                class="rounded-md border border-emerald-900/15 bg-[#f7faf8] px-1.5 py-0.5 text-[10px] font-semibold text-[#0f3d26] max-w-[110px]"
               ></select>
               <button
                 type="button"
                 id="prevFolderBtn"
                 aria-label="Previous barangay"
-                class="h-6 w-6 rounded-md border border-emerald-200 bg-[#F7FCF8] hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
+                class="h-6 w-6 rounded-md border border-emerald-900/15 bg-[#f7faf8] hover:bg-[#dcebe2] text-[#0f3d26] text-xs font-bold flex items-center justify-center cursor-pointer"
               >
                 ‹
               </button>
@@ -320,7 +326,7 @@ function navClass(bool $active): string {
                 type="button"
                 id="nextFolderBtn"
                 aria-label="Next barangay"
-                class="h-6 w-6 rounded-md border border-emerald-200 bg-[#F7FCF8] hover:bg-[#DCECE2] text-[#14532D] text-xs font-bold flex items-center justify-center cursor-pointer"
+                class="h-6 w-6 rounded-md border border-emerald-900/15 bg-[#f7faf8] hover:bg-[#dcebe2] text-[#0f3d26] text-xs font-bold flex items-center justify-center cursor-pointer"
               >
                 ›
               </button>
@@ -328,13 +334,13 @@ function navClass(bool $active): string {
           </div>
 
           <div class="mt-1">
-            <p id="kpiActiveName" class="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D] truncate">—</p>
+            <p id="kpiActiveName" class="text-xl sm:text-2xl font-bold tracking-tight text-[#0f3d26] truncate">—</p>
             <p id="kpiActiveCap" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 tabular-nums">0 members</p>
           </div>
 
           <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
             <span id="kpiActiveLeader" class="text-slate-600 truncate">Leader: Unassigned</span>
-            <a id="kpiActiveLink" href="index.php?page=barangays" class="shrink-0 font-semibold text-[#166534] hover:underline">
+            <a id="kpiActiveLink" href="index.php?page=barangays" class="shrink-0 font-semibold text-[#0f5132] hover:underline">
               Open →
             </a>
           </div>
@@ -342,35 +348,35 @@ function navClass(bool $active): string {
       </section>
 
     <?php elseif ($page === 'about'): ?>
-      <section class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-5 sm:p-6 space-y-5">
-        <div>
-          <h2 class="text-xl font-bold tracking-tight text-[#14532D]">About BrgySync</h2>
+      <section class="surface-card rounded-2xl border p-5 sm:p-6 space-y-5">
+        <div class="border-b border-emerald-900/10 pb-3.5">
+          <h2 class="text-xl font-bold tracking-tight text-[#0f3d26]">About BrgySync</h2>
           <p class="text-xs sm:text-sm text-slate-600 mt-1">
             BrgySync is a multi-barangay resident profiling and folder management system built for the Municipality of Barobo.
           </p>
         </div>
 
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
-            <h3 class="text-sm font-bold text-[#14532D]">Unique Lock Protection</h3>
-            <p class="text-xs text-slate-600">Normalized names and first/last name signatures are checked globally across all barangays to block duplicate resident records.</p>
+          <div class="rounded-xl bg-[#f7faf8] border border-emerald-900/10 p-4 space-y-1.5">
+            <h3 class="text-sm font-bold text-[#0f3d26]">Unique Lock Protection</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Normalized names and first/last name signatures are checked globally across all barangays to block duplicate resident records.</p>
           </div>
-          <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
-            <h3 class="text-sm font-bold text-[#14532D]">Leader-Based Grouping</h3>
-            <p class="text-xs text-slate-600">Residents inside each barangay folder are organized directly under their assigned Leader with the leader pinned first.</p>
+          <div class="rounded-xl bg-[#f7faf8] border border-emerald-900/10 p-4 space-y-1.5">
+            <h3 class="text-sm font-bold text-[#0f3d26]">Leader-Based Grouping</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Residents inside each barangay folder are organized directly under their assigned Leader with the leader pinned first.</p>
           </div>
-          <div class="rounded-xl bg-[#F7FCF8] border border-emerald-200 p-4 space-y-1">
-            <h3 class="text-sm font-bold text-[#14532D]">Fast Search & Exports</h3>
-            <p class="text-xs text-slate-600">Filter residents instantly by name, leader, purok, or designation, edit inline via modal, print rosters, or export clean CSV files.</p>
+          <div class="rounded-xl bg-[#f7faf8] border border-emerald-900/10 p-4 space-y-1.5">
+            <h3 class="text-sm font-bold text-[#0f3d26]">Fast Search & Exports</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Filter residents instantly by name, leader, purok, or designation, edit inline via modal, print rosters, or export clean CSV files.</p>
           </div>
         </div>
       </section>
     <?php else: ?>
-      <section class="surface-card rounded-2xl bg-white border border-emerald-200/80 p-4 sm:p-5 space-y-4 sm:space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <section class="surface-card rounded-2xl border p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-emerald-900/10 pb-4">
           <div>
-            <h2 class="text-base sm:text-lg font-bold tracking-tight text-[#14532D]">Barangay Folders</h2>
-            <p id="searchStatusText" class="text-xs text-slate-500">Click any barangay card to preview its records or jump straight to its full folder.</p>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight text-[#0f3d26]">Barangay Folders</h2>
+            <p id="searchStatusText" class="text-xs text-slate-500 mt-0.5">Click any barangay card to preview its records or jump straight to its full folder.</p>
           </div>
           <div class="no-print flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
             <div id="searchBoxWrap" class="relative w-full sm:w-72 md:w-80">
@@ -379,24 +385,24 @@ function navClass(bool $active): string {
                 type="text"
                 autocomplete="off"
                 placeholder="Search name, leader, purok, designation..."
-                class="w-full min-h-[42px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+                class="w-full min-h-[42px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
               />
               <div
                 id="searchDropdown"
-                class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-0 mt-1.5 z-40 rounded-xl bg-white border border-emerald-200 shadow-xl max-h-[60vh] sm:max-h-80 overflow-y-auto"
+                class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-0 mt-1.5 z-40 rounded-xl bg-white border border-emerald-900/15 shadow-xl max-h-[60vh] sm:max-h-80 overflow-y-auto"
               ></div>
             </div>
             <button
               type="button"
               id="toggleAllFoldersBtn"
-              class="min-h-[42px] rounded-lg border border-emerald-300 bg-[#F4FBF6] hover:bg-[#DCECE2] px-3 py-2 text-xs font-semibold text-[#14532D] transition cursor-pointer"
+              class="min-h-[42px] rounded-lg border border-emerald-900/15 bg-[#f4f9f6] hover:bg-[#dcebe2] px-3 py-2 text-xs font-semibold text-[#0f3d26] transition cursor-pointer"
             >
               Expand All Folders
             </button>
             <button
               type="button"
               id="exportCsvBtn"
-              class="min-h-[42px] rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#14532D] transition cursor-pointer"
+              class="min-h-[42px] rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#0f3d26] transition cursor-pointer"
             >
               Export CSV
             </button>
@@ -410,17 +416,17 @@ function navClass(bool $active): string {
   </main>
 
   <?php if ($page === 'barangays'): ?>
-    <div id="folderPreviewModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
-      <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
+    <div id="folderPreviewModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-900/15 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3.5 bg-[#dcebe2] border-b border-emerald-900/10">
           <div class="min-w-0 pr-2">
-            <h3 id="previewFolderTitle" class="text-sm font-bold text-[#14532D] truncate">Folder Preview</h3>
-            <p id="previewFolderMeta" class="text-[11px] text-slate-600 truncate">0 members</p>
+            <h3 id="previewFolderTitle" class="text-sm font-bold text-[#0f3d26] truncate">Folder Preview</h3>
+            <p id="previewFolderMeta" class="text-[11px] text-slate-600 truncate tabular-nums">0 members</p>
           </div>
           <button
             type="button"
             id="closePreviewModal"
-            class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer shrink-0"
+            class="h-8 w-8 rounded-lg bg-white/85 hover:bg-white text-slate-700 text-sm font-bold cursor-pointer shrink-0"
           >
             ×
           </button>
@@ -428,11 +434,11 @@ function navClass(bool $active): string {
 
         <div id="previewFolderList" class="p-4 space-y-2 max-h-60 overflow-y-auto text-sm"></div>
 
-        <div class="flex items-center justify-between gap-2 px-4 py-3 bg-[#F4FBF6] border-t border-emerald-100">
+        <div class="flex items-center justify-between gap-2 px-4 py-3 bg-[#f7faf8] border-t border-emerald-900/10">
           <a
             id="previewAddResidentLink"
             href="entry.php"
-            class="text-xs font-semibold text-[#166534] hover:underline"
+            class="text-xs font-semibold text-[#0f5132] hover:underline"
           >
             + Add Resident
           </a>
@@ -440,14 +446,14 @@ function navClass(bool $active): string {
             <button
               type="button"
               id="cancelPreviewBtn"
-              class="min-h-[36px] px-3 py-1.5 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              class="min-h-[36px] px-3 py-1.5 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
             >
               Close
             </button>
             <button
               type="button"
               id="openFullFolderBtn"
-              class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer"
+              class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer"
             >
               View Full Folder
             </button>
@@ -456,14 +462,14 @@ function navClass(bool $active): string {
       </div>
     </div>
 
-    <div id="editProfileModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
-      <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
-          <h3 class="text-sm font-bold text-[#14532D]">Edit Resident</h3>
+    <div id="editProfileModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div class="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-900/15 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3.5 bg-[#dcebe2] border-b border-emerald-900/10">
+          <h3 class="text-sm font-bold text-[#0f3d26]">Edit Resident</h3>
           <button
             type="button"
             id="closeEditModal"
-            class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer shrink-0"
+            class="h-8 w-8 rounded-lg bg-white/85 hover:bg-white text-slate-700 text-sm font-bold cursor-pointer shrink-0"
           >
             ×
           </button>
@@ -479,7 +485,7 @@ function navClass(bool $active): string {
               id="edit_full_name"
               name="full_name"
               required
-              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+              class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
             />
           </div>
 
@@ -489,7 +495,7 @@ function navClass(bool $active): string {
               <select
                 id="edit_designation"
                 name="designation"
-                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
               >
                 <option value="Member">Member</option>
                 <option value="Leader">Leader</option>
@@ -500,7 +506,7 @@ function navClass(bool $active): string {
               <select
                 id="edit_sex"
                 name="sex"
-                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
               >
                 <option value="">—</option>
                 <option value="Male">Male</option>
@@ -514,7 +520,7 @@ function navClass(bool $active): string {
             <select
               id="edit_leader"
               name="listed_by_leader"
-              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+              class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
             ></select>
           </div>
 
@@ -525,7 +531,7 @@ function navClass(bool $active): string {
                 type="date"
                 id="edit_birth_date"
                 name="birth_date"
-                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 tabular-nums focus:bg-white focus:outline-none focus:border-[#0f5132]"
               />
             </div>
             <div>
@@ -535,7 +541,7 @@ function navClass(bool $active): string {
                 id="edit_purok"
                 name="purok"
                 placeholder="e.g. Purok - 1"
-                class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
               />
             </div>
           </div>
@@ -544,14 +550,14 @@ function navClass(bool $active): string {
             <button
               type="button"
               id="cancelEditBtn"
-              class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               id="saveEditBtn"
-              class="min-h-[38px] px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer"
+              class="min-h-[38px] px-4 py-2 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer"
             >
               Save Changes
             </button>
@@ -560,25 +566,25 @@ function navClass(bool $active): string {
       </div>
     </div>
 
-    <div id="bulkImportModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-0 sm:p-4">
-      <div class="w-full max-w-2xl rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-200 shadow-xl overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3 bg-[#DCECE2] border-b border-emerald-200">
+    <div id="bulkImportModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div class="w-full max-w-2xl rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-900/15 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3.5 bg-[#dcebe2] border-b border-emerald-900/10">
           <div>
-            <h3 class="text-sm font-bold text-[#14532D]">Import Under Leader</h3>
+            <h3 class="text-sm font-bold text-[#0f3d26]">Import Under Leader</h3>
             <p class="text-[11px] text-slate-600">Select barangay and leader, then paste rows or upload .csv / .tsv / .xlsx</p>
           </div>
-          <button type="button" id="closeBulkImportBtn" class="h-8 w-8 rounded-lg bg-white/80 hover:bg-white text-slate-600 text-sm font-bold cursor-pointer">×</button>
+          <button type="button" id="closeBulkImportBtn" class="h-8 w-8 rounded-lg bg-white/85 hover:bg-white text-slate-700 text-sm font-bold cursor-pointer">×</button>
         </div>
 
         <form id="bulkImportForm" class="p-4 space-y-3 text-sm">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label for="bulkBarangaySelect" class="block text-xs font-semibold text-slate-700 mb-1">Barangay</label>
-              <select id="bulkBarangaySelect" class="w-full rounded-lg border border-emerald-200 bg-[#F7FCF8] px-2.5 py-1.5 text-xs font-semibold text-[#14532D]"></select>
+              <select id="bulkBarangaySelect" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-1.5 text-xs font-semibold text-[#0f3d26]"></select>
             </div>
             <div>
               <label for="bulkBatchLeaderInput" class="block text-xs font-semibold text-slate-700 mb-1">Leader</label>
-              <input id="bulkBatchLeaderInput" type="text" placeholder="Leader for these residents" class="w-full rounded-lg border border-emerald-200 bg-[#F7FCF8] px-2.5 py-1.5 text-xs text-slate-800" />
+              <input id="bulkBatchLeaderInput" type="text" placeholder="Leader for these residents" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-1.5 text-xs text-slate-800" />
             </div>
           </div>
 
@@ -587,10 +593,10 @@ function navClass(bool $active): string {
               type="file"
               id="bulkImportFile"
               accept=".csv,.tsv,.xlsx"
-              class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border file:border-emerald-300 file:bg-[#F4FBF6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#14532D]"
+              class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border file:border-emerald-900/15 file:bg-[#f7faf8] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#0f3d26]"
             />
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer shrink-0">
-              <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#166534]" />
+              <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#0f5132]" />
               Allow near-name matches
             </label>
           </div>
@@ -600,16 +606,16 @@ function navClass(bool $active): string {
             rows="6"
             placeholder="Juan Dela Cruz | Member | Male | 1998-05-12 | Purok - 1
 Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
-            class="w-full rounded-lg border border-emerald-200 bg-[#F7FCF8] p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+            class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
           ></textarea>
 
-          <div id="bulkDuplicatesBox" class="hidden max-h-56 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/70 divide-y divide-rose-100 text-xs"></div>
+          <div id="bulkDuplicatesBox" class="hidden max-h-56 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/80 divide-y divide-rose-100 text-xs"></div>
 
           <div class="flex items-center justify-end gap-2 pt-1">
-            <button type="button" id="cancelBulkImportBtn" class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            <button type="button" id="cancelBulkImportBtn" class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
               Close
             </button>
-            <button type="submit" id="submitBulkImportBtn" class="min-h-[38px] px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-xs font-semibold text-white cursor-pointer">
+            <button type="submit" id="submitBulkImportBtn" class="min-h-[38px] px-4 py-2 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer">
               Run Import
             </button>
           </div>
@@ -744,7 +750,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       if (leaderCount === 0) {
         return { label: 'No Leader Assigned', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
       }
-      return { label: `${leaderCount} Leader Group(s)`, cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+      return { label: `${leaderCount} Leader Group(s)`, cls: 'bg-emerald-100 text-emerald-950 border-emerald-300' };
     }
 
     function syncFolderJumpSelect() {
@@ -812,7 +818,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       if (badgeEl) {
         const badge = getFolderBadge(activeMemberCount, folderLeaders.length);
         badgeEl.textContent = badge.label;
-        badgeEl.className = `inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`;
+        badgeEl.className = `inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${badge.cls}`;
       }
 
       syncFolderJumpSelect();
@@ -1023,18 +1029,18 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
             return;
           }
           searchDropdown.innerHTML = `
-            <div class="flex items-center justify-between px-3 py-2 border-b border-emerald-100 bg-[#F7FCF8]">
+            <div class="flex items-center justify-between px-3 py-2 border-b border-emerald-900/10 bg-[#f7faf8]">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recent Searches</span>
               <button type="button" id="clearHistoryBtn" class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">
                 Clear
               </button>
             </div>
-            <div class="divide-y divide-emerald-50">
+            <div class="divide-y divide-emerald-900/5">
               ${history.map((term) => `
                 <button
                   type="button"
                   data-history-term="${escapeHtml(term)}"
-                  class="w-full text-left px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-[#F4FBF6] flex items-center justify-between cursor-pointer"
+                  class="w-full text-left px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-[#f4f9f6] flex items-center justify-between cursor-pointer"
                 >
                   <span class="truncate">${escapeHtml(term)}</span>
                   <span class="text-[10px] text-slate-400">History</span>
@@ -1066,10 +1072,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         }
 
         searchDropdown.innerHTML = `
-          <div class="px-3 py-1.5 border-b border-emerald-100 bg-[#F7FCF8] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <div class="px-3 py-1.5 border-b border-emerald-900/10 bg-[#f7faf8] text-[11px] font-semibold uppercase tracking-wider text-slate-500 tabular-nums">
             Matching Residents (${matches.length})
           </div>
-          <div class="divide-y divide-emerald-50">
+          <div class="divide-y divide-emerald-900/5">
             ${matches.map((p) => {
               const brgyName = placeMapById.get(Number(p.barangay_id)) || 'Folder';
               const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(p.barangay_id));
@@ -1081,11 +1087,11 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                   data-select-barangay-id="${p.barangay_id}"
                   data-select-leader="${escapeHtml(leaderKey)}"
                   data-select-name="${escapeHtml(p.full_name)}"
-                  class="w-full text-left px-3 py-2.5 hover:bg-[#F4FBF6] flex items-center justify-between gap-2 cursor-pointer"
+                  class="w-full text-left px-3 py-2.5 hover:bg-[#f4f9f6] flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <div class="min-w-0">
                     <p class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(p.full_name)}</p>
-                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(brgyName)} · Leader: <span class="font-medium text-[#14532D]">${escapeHtml(leaderKey)}</span> · ${escapeHtml(p.designation || 'Member')}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(brgyName)} · Leader: <span class="font-medium text-[#0f3d26]">${escapeHtml(leaderKey)}</span> · ${escapeHtml(p.designation || 'Member')}</p>
                   </div>
                 </button>
               `;
@@ -1170,10 +1176,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       function showToast(message, isError = false) {
         const banner = document.getElementById('toastBanner');
-        banner.className = `no-print rounded-xl border px-4 py-3 text-sm font-medium ${
+        banner.className = `no-print rounded-xl border border-l-4 px-4 py-3 text-sm font-medium ${
           isError
-            ? 'bg-rose-50 border-rose-200 text-rose-700'
-            : 'bg-emerald-50 border-emerald-200 text-[#14532D]'
+            ? 'bg-rose-50 border-rose-200 border-l-rose-600 text-rose-900'
+            : 'bg-emerald-50 border-emerald-200 border-l-[#0f5132] text-[#0f3d26]'
         }`;
         banner.textContent = message;
         banner.classList.remove('hidden');
@@ -1202,19 +1208,19 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           const remaining = members.length - shown.length;
           previewList.innerHTML = shown
             .map((m) => `
-              <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-[#F7FCF8] px-3 py-2">
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-900/10 bg-[#f7faf8] px-3 py-2">
                 <div class="min-w-0">
                   <p class="text-xs font-medium text-slate-800 truncate">${escapeHtml(m.full_name)}</p>
                   <p class="text-[10px] text-slate-500 truncate">Leader: ${escapeHtml(getLeaderKey(m, members))}</p>
                 </div>
                 <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   (m.designation || '').toLowerCase() === 'leader'
-                    ? 'bg-emerald-100 text-[#14532D]'
+                    ? 'bg-emerald-100 text-[#0f3d26]'
                     : 'bg-slate-100 text-slate-600'
                 }">${escapeHtml(m.designation || 'Member')}</span>
               </div>
             `)
-            .join('') + (remaining > 0 ? `<p class="text-[11px] text-slate-500 pt-1">+ ${remaining} more resident(s) in full folder</p>` : '');
+            .join('') + (remaining > 0 ? `<p class="text-[11px] text-slate-500 pt-1 tabular-nums">+ ${remaining} more resident(s) in full folder</p>` : '');
         }
 
         previewModal.classList.remove('hidden');
@@ -1395,25 +1401,25 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
             const isHighlighted = Number(p.id) === Number(state.highlightedProfileId);
             const isLeader = (p.designation || '').toLowerCase() === 'leader';
             const badgeCls = isLeader
-              ? 'bg-emerald-100 text-[#14532D]'
-              : 'bg-slate-100 text-slate-700';
+              ? 'bg-emerald-100 text-[#0f3d26] border border-emerald-300/70'
+              : 'bg-slate-100 text-slate-700 border border-slate-200/80';
             const leaderLabel = getLeaderKey(p, folderRows);
 
             if (isMobile) {
               return `
-                <div data-profile-row-id="${p.id}" class="p-3.5 space-y-2 ${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'bg-white'}">
+                <div data-profile-row-id="${p.id}" class="p-3.5 space-y-2 ${isHighlighted ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-500/40' : 'bg-white'}">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
-                      <p class="font-semibold text-sm text-slate-900 break-words">${idx + 1}. ${escapeHtml(p.full_name)}</p>
-                      <p class="text-xs text-slate-500">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</p>
-                      <p class="text-[11px] text-[#14532D] font-medium">Leader: ${escapeHtml(leaderLabel)}</p>
+                      <p class="font-semibold text-sm text-slate-900 break-words tabular-nums">${idx + 1}. ${escapeHtml(p.full_name)}</p>
+                      <p class="text-xs text-slate-500 tabular-nums">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</p>
+                      <p class="text-[11px] text-[#0f3d26] font-medium">Leader: ${escapeHtml(leaderLabel)}</p>
                     </div>
                     <span class="shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeCls}">${escapeHtml(p.designation || 'Member')}</span>
                   </div>
                   <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
                     <span>Purok: <strong class="text-slate-800">${escapeHtml(p.purok || '—')}</strong></span>
                     <div class="no-print inline-flex items-center gap-3">
-                      <button type="button" data-edit-id="${escapeHtml(p.id)}" class="font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer">Edit</button>
+                      <button type="button" data-edit-id="${escapeHtml(p.id)}" class="font-semibold text-[#0f5132] hover:text-[#0b3d26] cursor-pointer">Edit</button>
                       <button type="button" data-delete-id="${escapeHtml(p.id)}" class="font-semibold text-rose-600 hover:text-rose-800 cursor-pointer">Delete</button>
                     </div>
                   </div>
@@ -1422,18 +1428,18 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
             }
 
             return `
-              <tr data-profile-row-id="${p.id}" class="${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'hover:bg-[#F4FBF6]/80'}">
+              <tr data-profile-row-id="${p.id}" class="${isHighlighted ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-500/40' : 'hover:bg-[#f7faf8]'}">
                 <td class="px-4 py-3 text-xs font-semibold text-slate-500 tabular-nums w-12">${idx + 1}</td>
                 <td class="px-4 py-3">
                   <p class="font-medium text-slate-900">${escapeHtml(p.full_name)}</p>
                   <p class="text-[11px] text-slate-500">Leader: ${escapeHtml(leaderLabel)}</p>
                 </td>
                 <td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeCls}">${escapeHtml(p.designation || 'Member')}</span></td>
-                <td class="px-4 py-3 text-slate-600">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
+                <td class="px-4 py-3 text-slate-600 tabular-nums">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
                 <td class="px-4 py-3 text-slate-700">${escapeHtml(p.purok || '—')}</td>
                 <td class="no-print px-4 py-3 text-right">
                   <div class="inline-flex items-center gap-3">
-                    <button type="button" data-edit-id="${escapeHtml(p.id)}" class="text-xs font-semibold text-[#166534] hover:text-[#14532D] cursor-pointer">Edit</button>
+                    <button type="button" data-edit-id="${escapeHtml(p.id)}" class="text-xs font-semibold text-[#0f5132] hover:text-[#0b3d26] cursor-pointer">Edit</button>
                     <button type="button" data-delete-id="${escapeHtml(p.id)}" class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer">Delete</button>
                   </div>
                 </td>
@@ -1465,13 +1471,13 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
         const filterButtonsHtml = groupKeys.length > 1
           ? `
-            <div class="no-print flex flex-wrap items-center gap-1.5 px-3.5 sm:px-4 py-2.5 bg-[#F7FCF8] border-b border-emerald-100">
-              <button type="button" data-leader-filter="all" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${activeFilter === 'all' ? 'bg-[#166534] text-white' : 'bg-white border border-emerald-200 text-[#14532D]'}">All Leaders (${membersOnly.length})</button>
+            <div class="no-print flex flex-wrap items-center gap-1.5 px-3.5 sm:px-4 py-2.5 bg-[#f7faf8] border-b border-emerald-900/10">
+              <button type="button" data-leader-filter="all" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular-nums cursor-pointer ${activeFilter === 'all' ? 'bg-[#0f5132] text-white' : 'bg-white border border-emerald-900/15 text-[#0f3d26]'}">All Leaders (${membersOnly.length})</button>
               ${groupKeys.map((leaderName) => {
                 const rows = grouped.get(leaderName) || [];
                 const count = rows.length;
                 const active = activeFilter === leaderName;
-                return `<button type="button" data-leader-filter="${escapeHtml(leaderName)}" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${active ? 'bg-[#166534] text-white' : 'bg-white border border-emerald-200 text-[#14532D]'}">Leader: ${escapeHtml(leaderName)} (${count})</button>`;
+                return `<button type="button" data-leader-filter="${escapeHtml(leaderName)}" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular-nums cursor-pointer ${active ? 'bg-[#0f5132] text-white' : 'bg-white border border-emerald-900/15 text-[#0f3d26]'}">Leader: ${escapeHtml(leaderName)} (${count})</button>`;
               }).join('')}
             </div>
           `
@@ -1481,17 +1487,17 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           ? visibleLeaders.map((leaderName) => {
               const rows = orderGroupRows(grouped.get(leaderName) || []);
               return `
-                <div class="border-t border-emerald-200 first:border-t-0">
-                  <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#F4FBF6]">
+                <div class="border-t border-emerald-900/10 first:border-t-0">
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#f4f9f6]">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <span class="rounded-md bg-[#166534] px-2.5 py-0.5 text-xs font-semibold text-white">Leader: ${escapeHtml(leaderName)}</span>
-                      <span class="text-xs font-semibold text-slate-700 tabular-nums">${rows.length} record(s)</span>
+                      <span class="rounded-md bg-[#0f5132] px-2.5 py-0.5 text-xs font-semibold text-white">Leader: ${escapeHtml(leaderName)}</span>
+                      <span class="text-xs font-semibold text-slate-600 tabular-nums">${rows.length} record(s)</span>
                     </div>
                   </div>
-                  <div class="md:hidden divide-y divide-emerald-100">${renderProfileRows(rows, true, allInPlace)}</div>
+                  <div class="md:hidden divide-y divide-emerald-900/10">${renderProfileRows(rows, true, allInPlace)}</div>
                   <div class="hidden md:block overflow-x-auto">
                     <table class="w-full text-left text-sm">
-                      <thead class="bg-white text-[11px] uppercase tracking-wider text-slate-600 border-b border-emerald-100">
+                      <thead class="bg-white text-[11px] uppercase tracking-wider text-slate-500 border-b border-emerald-900/10">
                         <tr>
                           <th class="px-4 py-2.5 w-12">#</th>
                           <th class="px-4 py-2.5">Full Name</th>
@@ -1501,7 +1507,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                           <th class="no-print px-4 py-2.5 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody class="divide-y divide-emerald-50">${renderProfileRows(rows, false, allInPlace)}</tbody>
+                      <tbody class="divide-y divide-emerald-900/5">${renderProfileRows(rows, false, allInPlace)}</tbody>
                     </table>
                   </div>
                 </div>
@@ -1510,16 +1516,16 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           : '<p class="p-4 text-center text-xs text-slate-500">No resident records in this folder yet.</p>';
 
         return `
-          <div class="rounded-xl border border-emerald-200 overflow-hidden bg-white">
-            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[#DCECE2]/70 border-b border-emerald-200">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="h-3 w-3 rounded-sm bg-[#166534]"></span>
-                <h3 class="font-bold text-sm sm:text-base text-[#14532D]">${escapeHtml(place.name)} Folder</h3>
+          <div class="rounded-xl border border-emerald-900/15 overflow-hidden bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-3.5 bg-[#dcebe2]/75 border-b border-emerald-900/10">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="h-3 w-3 rounded-xs bg-[#0f5132]"></span>
+                <h3 class="font-bold text-sm sm:text-base text-[#0f3d26]">${escapeHtml(place.name)} Folder</h3>
                 <span class="text-xs text-slate-600 tabular-nums">(${membersOnly.length} members · ${leaderNames.length} leader group(s))</span>
               </div>
               <div class="flex items-center gap-3 flex-wrap">
-                <span class="text-xs font-medium text-[#166534]">Leaders: ${escapeHtml(folderLeaderSummary)}</span>
-                <a href="entry.php?barangay_id=${place.id}" class="no-print text-xs font-semibold text-[#14532D] underline hover:text-[#166534]">+ Add Resident</a>
+                <span class="text-xs font-medium text-[#0f3d26]">Leaders: ${escapeHtml(folderLeaderSummary)}</span>
+                <a href="entry.php?barangay_id=${place.id}" class="no-print text-xs font-semibold text-[#0f5132] underline hover:text-[#0b3d26]">+ Add Resident</a>
               </div>
             </div>
             ${filterButtonsHtml}
@@ -1548,13 +1554,13 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                 data-folder-id="${place.id}"
                 class="text-left rounded-xl border p-3.5 sm:p-4 transition cursor-pointer ${
                   isActive && !state.expandAll
-                    ? 'bg-[#E9F5EE] border-[#166534] ring-2 ring-emerald-600/20'
-                    : 'bg-[#F7FCF8] border-emerald-200 hover:bg-[#F0FAF4]'
+                    ? 'bg-[#e8f3ec] border-[#0f5132] ring-2 ring-[#0f5132]/15'
+                    : 'bg-[#f7faf8] border-emerald-900/15 hover:bg-[#f0f7f3]'
                 }"
               >
                 <div class="flex items-center justify-between gap-2">
-                  <span class="inline-flex items-center gap-2 font-bold text-[#14532D] truncate">
-                    <span class="h-3 w-5 rounded-t-sm bg-[#166534] shrink-0"></span>
+                  <span class="inline-flex items-center gap-2 font-bold text-[#0f3d26] truncate">
+                    <span class="h-3 w-5 rounded-t-xs bg-[#0f5132] shrink-0"></span>
                     <span class="truncate">${escapeHtml(place.name)}</span>
                   </span>
                   <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums shrink-0 ${badge.cls}">

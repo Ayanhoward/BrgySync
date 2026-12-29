@@ -83,8 +83,8 @@ if ($resNames) {
   }
 }
 
-$navIdle = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/80 hover:bg-white border border-emerald-200 text-[#14532D]';
-$navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166534] text-white shadow-sm';
+$navIdle = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/90 hover:bg-white border border-emerald-900/15 text-[#0f3d26] shadow-2xs';
+$navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5132] text-white shadow-xs ring-1 ring-[#0f5132]/20';
 ?>
 <!doctype html>
 <html lang="en">
@@ -95,57 +95,101 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg-canvas: #f1f5f3;
+      --surface: #ffffff;
+      --surface-subtle: #f7faf8;
+      --border-hairline: #d7e4dc;
+      --ink-primary: #0f2419;
+      --ink-muted: #52665b;
+      --accent: #0f5132;
+      --accent-hover: #0b3d26;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #e3efe8 0%, var(--bg-canvas) 52%);
+      color: var(--ink-primary);
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .civic-card {
+      background: var(--surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 1px 2px rgba(15, 36, 25, 0.04), 0 14px 30px -24px rgba(15, 36, 25, 0.25);
+    }
+    .civic-input {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-primary);
+      transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .civic-input:focus {
+      background: #ffffff;
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.12);
+    }
+    .section-band {
+      background: #f8fbf9;
+      border: 1px solid #e3ece6;
+    }
   </style>
 </head>
-<body class="relative overflow-x-hidden min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
-  <header class="relative overflow-hidden">
+<body class="relative overflow-x-hidden min-h-screen antialiased">
+  <header class="relative overflow-hidden border-b border-emerald-900/10 bg-[#dcebe2]">
     <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
       alt=""
       aria-hidden="true"
-      class="pointer-events-none select-none z-0 absolute inset-0 h-full w-full object-cover object-center opacity-65 brightness-110 contrast-105 scale-105"
+      class="pointer-events-none select-none z-0 absolute inset-0 h-full w-full object-cover object-center opacity-55 brightness-105 contrast-105 scale-105"
       onerror="this.remove();"
     />
     <div
       aria-hidden="true"
-      class="pointer-events-none z-0 absolute inset-0 bg-gradient-to-r from-[#DCECE2]/80 via-[#DCECE2]/35 to-[#DCECE2]/80"
+      class="pointer-events-none z-0 absolute inset-0 bg-gradient-to-r from-[#d7e8de]/90 via-[#d7e8de]/55 to-[#d7e8de]/90"
     ></div>
 
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="relative h-11 w-11 rounded-full bg-white border border-emerald-300 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="relative h-11 w-11 rounded-full bg-white border border-emerald-900/15 shadow-xs overflow-hidden flex items-center justify-center shrink-0">
           <img
             src="logo.png"
             alt="BrgySync Logo"
             class="h-full w-full object-contain p-0.5"
             onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
           />
-          <span class="hidden font-bold tracking-tight text-[#14532D] text-sm">BS</span>
+          <span class="hidden font-bold tracking-tight text-[#0f3d26] text-sm">BS</span>
         </div>
         <div>
-          <h1 class="font-bold text-base sm:text-lg tracking-tight text-[#14532D]">Registry & Resident Entry</h1>
-          <p class="text-xs text-slate-600">Create barangay folders and assign residents under barangay leaders</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-[#0f3d26]">Registry & Resident Entry</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-white/90 border border-emerald-900/15 text-[#0f5132]">
+              Civic Intake
+            </span>
+          </div>
+          <p class="text-xs text-slate-700">Create barangay folders and assign residents under barangay leaders</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <span class="px-3 py-1.5 rounded-lg bg-white/85 border border-emerald-200 text-xs font-medium text-[#14532D]">
+        <span class="px-3 py-1.5 rounded-lg bg-white/90 border border-emerald-900/15 text-xs font-medium text-[#0f3d26]">
           <?= htmlspecialchars($adminName) ?>
         </span>
         <a
           href="logout.php"
-          class="px-3.5 py-2 rounded-lg bg-rose-50/95 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
+          class="px-3.5 py-2 rounded-lg bg-white/90 hover:bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 transition"
         >
           Sign Out
         </a>
       </div>
     </div>
 
-    <nav class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+    <nav class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-1.5 overflow-x-auto">
       <a href="index.php?page=home" class="<?= $navIdle ?>">Home</a>
       <a href="index.php?page=barangays" class="<?= $navIdle ?>">Barangays</a>
       <a href="entry.php" class="<?= $navActive ?>">Register</a>
@@ -153,7 +197,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
     </nav>
   </header>
 
-  <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
     <div
       id="toastBanner"
       role="alert"
@@ -162,224 +206,235 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
     >
       <div
         id="toastCard"
-        class="pointer-events-auto w-full max-w-xl rounded-2xl border-2 px-5 py-4 shadow-2xl backdrop-blur-xs transition-all duration-200 flex items-start justify-between gap-3.5"
+        class="pointer-events-auto w-full max-w-xl rounded-2xl border px-5 py-4 shadow-2xl backdrop-blur-md transition-all duration-200 flex items-start justify-between gap-4"
       >
         <div class="min-w-0 flex-1 space-y-1">
-          <p id="toastHeading" class="text-xs font-bold uppercase tracking-wider opacity-85">Notification</p>
-          <p id="toastMessage" class="text-sm sm:text-base font-semibold leading-snug break-words"></p>
+          <p id="toastHeading" class="text-[11px] font-bold uppercase tracking-widest opacity-80">Notification</p>
+          <p id="toastMessage" class="text-sm sm:text-[15px] font-semibold leading-snug break-words"></p>
         </div>
         <button
           type="button"
           id="toastCloseBtn"
           aria-label="Close notification"
-          class="shrink-0 rounded-lg px-2 py-1 text-base font-bold opacity-70 hover:opacity-100 hover:bg-black/5 cursor-pointer"
+          class="shrink-0 rounded-lg px-2.5 py-1 text-base font-bold opacity-70 hover:opacity-100 hover:bg-black/5 cursor-pointer"
         >
           ×
         </button>
       </div>
     </div>
 
-    <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-4">
-      <div>
-        <h2 class="text-base font-bold text-[#14532D]">Register Barangay / Place</h2>
-        <p class="text-xs text-slate-500">Add a single locality folder or paste a numbered list to auto-import immediately.</p>
+    <section class="civic-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-emerald-900/10 pb-3.5">
+        <div>
+          <h2 class="text-base font-bold tracking-tight text-[#0f3d26]">Register Barangay / Place</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Add a single locality folder or paste a numbered list to auto-import immediately.</p>
+        </div>
+        <span class="text-[11px] font-semibold text-slate-500 tabular-nums"><?= count($barangays) ?> folders</span>
       </div>
-      <form id="addPlaceForm" class="flex flex-col sm:flex-row gap-2 max-w-xl">
+
+      <form id="addPlaceForm" class="flex flex-col sm:flex-row gap-2.5 max-w-xl">
         <input
           type="text"
           id="newPlaceName"
           required
           placeholder="e.g. San Vicente, Poblacion"
-          class="flex-1 min-w-0 rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          class="civic-input flex-1 min-w-0 rounded-lg px-3.5 py-2.5 text-sm"
         />
         <button
           type="submit"
-          class="shrink-0 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer"
+          class="shrink-0 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-sm font-semibold px-4 py-2.5 transition cursor-pointer shadow-xs"
         >
-          + Add
+          + Add Folder
         </button>
       </form>
 
-      <form id="bulkPlaceForm" class="space-y-2 pt-3 border-t border-emerald-100 max-w-xl">
+      <form id="bulkPlaceForm" class="section-band rounded-xl p-4 space-y-2.5 max-w-2xl">
         <div class="flex items-center justify-between gap-2">
-          <label for="bulkPlaceInput" class="block text-xs font-medium text-slate-700">
+          <label for="bulkPlaceInput" class="block text-xs font-semibold text-[#0f3d26]">
             Bulk Paste Barangays (auto-imports on paste)
           </label>
-          <span id="bulkImportStatus" class="text-[11px] font-medium text-emerald-700"></span>
+          <span id="bulkImportStatus" class="text-[11px] font-semibold text-[#0f5132] tabular-nums"></span>
         </div>
         <textarea
           id="bulkPlaceInput"
-          rows="5"
+          rows="4"
           placeholder="Paste 1. Amaga, 2. Bahi... to import automatically"
-          class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          class="civic-input w-full rounded-lg px-3.5 py-2.5 text-sm"
         ></textarea>
         <button
           type="submit"
-          class="rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer"
+          class="rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
         >
           Import All Barangays
         </button>
       </form>
     </section>
 
-    <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-4">
-      <div>
-        <h2 class="text-base font-bold text-[#14532D]">Resident Profiling Entry</h2>
-        <p class="text-xs text-slate-500">Select a barangay leader for members, or add a new leader for that barangay. Duplicate names are checked globally.</p>
+    <section class="civic-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-emerald-900/10 pb-3.5">
+        <div>
+          <h2 class="text-base font-bold tracking-tight text-[#0f3d26]">Resident Profiling Entry</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Select a barangay leader for members, or register a new leader. Duplicate names are checked globally.</p>
+        </div>
+        <span class="text-[11px] font-semibold text-slate-500 tabular-nums"><?= count($existingNames) ?> indexed</span>
       </div>
 
-      <form id="profileForm" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div>
-          <label for="barangaySelect" class="block text-xs font-medium text-slate-700 mb-1">Barangay / Folder</label>
-          <select
-            id="barangaySelect"
-            name="barangay_id"
-            required
-            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
-          ></select>
+      <form id="profileForm" class="space-y-4">
+        <div class="section-band rounded-xl p-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label for="barangaySelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Barangay / Folder</label>
+            <select
+              id="barangaySelect"
+              name="barangay_id"
+              required
+              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+            ></select>
+          </div>
+
+          <div>
+            <label for="designationSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Designation</label>
+            <select
+              id="designationSelect"
+              name="designation"
+              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+            >
+              <option value="Member">Member</option>
+              <option value="Leader">Leader</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="leaderSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">Assigned Leader</label>
+              <button
+                type="button"
+                id="toggleCustomLeaderBtn"
+                class="text-[11px] font-semibold text-[#0f5132] hover:underline cursor-pointer"
+              >
+                + Custom Leader
+              </button>
+            </div>
+            <select
+              id="leaderSelect"
+              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+            ></select>
+            <input
+              type="text"
+              id="listedByLeaderInput"
+              name="listed_by_leader"
+              placeholder="Type leader name for this barangay"
+              class="hidden mt-1.5 civic-input w-full rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
         </div>
 
-        <div>
-          <label for="designationSelect" class="block text-xs font-medium text-slate-700 mb-1">Designation</label>
-          <select
-            id="designationSelect"
-            name="designation"
-            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
-          >
-            <option value="Member">Member</option>
-            <option value="Leader">Leader</option>
-          </select>
-        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="sm:col-span-2 lg:col-span-2">
+            <label for="fullNameInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Full Name</label>
+            <input
+              type="text"
+              id="fullNameInput"
+              name="full_name"
+              required
+              autocomplete="off"
+              placeholder="Last Name, First Name Middle Name"
+              class="civic-input w-full rounded-lg px-3.5 py-2 text-sm"
+            />
+            <div id="nameHistoryBox" class="hidden mt-2 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-sm font-medium text-amber-950"></div>
+          </div>
 
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <label for="leaderSelect" class="block text-xs font-medium text-slate-700">Assigned Leader</label>
+          <div>
+            <label for="sexSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Sex</label>
+            <select
+              id="sexSelect"
+              name="sex"
+              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+            >
+              <option value="">Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="birthDateInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Birth Date</label>
+            <input
+              type="date"
+              id="birthDateInput"
+              name="birth_date"
+              class="civic-input w-full rounded-lg px-3 py-2 text-sm tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label for="purokInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Purok</label>
+            <input
+              type="text"
+              id="purokInput"
+              name="purok"
+              placeholder="Purok 3"
+              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div class="flex items-end gap-2">
             <button
               type="button"
-              id="toggleCustomLeaderBtn"
-              class="text-[11px] font-semibold text-[#166534] hover:underline cursor-pointer"
+              id="clearFormBtn"
+              class="rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold px-4 py-2 transition cursor-pointer"
             >
-              + Custom Leader
+              Clear
+            </button>
+            <button
+              type="submit"
+              class="flex-1 sm:flex-initial rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-sm font-semibold px-5 py-2 transition cursor-pointer shadow-xs"
+            >
+              Save Profile
             </button>
           </div>
-          <select
-            id="leaderSelect"
-            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
-          ></select>
-          <input
-            type="text"
-            id="listedByLeaderInput"
-            name="listed_by_leader"
-            placeholder="Type leader name for this barangay"
-            class="hidden mt-1.5 w-full rounded-lg bg-white border border-emerald-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#166534]"
-          />
         </div>
 
-        <div class="sm:col-span-2 lg:col-span-2">
-          <label for="fullNameInput" class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-          <input
-            type="text"
-            id="fullNameInput"
-            name="full_name"
-            required
-            autocomplete="off"
-            placeholder="Last Name, First Name Middle Name"
-            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
-          />
-          <div id="nameHistoryBox" class="hidden mt-1.5 rounded-xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-950"></div>
-        </div>
-
-        <div>
-          <label for="sexSelect" class="block text-xs font-medium text-slate-700 mb-1">Sex</label>
-          <select
-            id="sexSelect"
-            name="sex"
-            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
-          >
-            <option value="">Select</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="birthDateInput" class="block text-xs font-medium text-slate-700 mb-1">Birth Date</label>
-          <input
-            type="date"
-            id="birthDateInput"
-            name="birth_date"
-            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
-          />
-        </div>
-
-        <div>
-          <label for="purokInput" class="block text-xs font-medium text-slate-700 mb-1">Purok</label>
-          <input
-            type="text"
-            id="purokInput"
-            name="purok"
-            placeholder="Purok 3"
-            class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
-          />
-        </div>
-
-        <div class="flex items-end gap-2">
-          <button
-            type="button"
-            id="clearFormBtn"
-            class="rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-slate-700 text-sm font-semibold px-4 py-2 transition cursor-pointer"
-          >
-            Clear
-          </button>
-          <button
-            type="submit"
-            class="rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-5 py-2 transition cursor-pointer shadow-sm"
-          >
-            Save Profile
-          </button>
-        </div>
-
-        <div id="nearDuplicateWrap" class="hidden sm:col-span-2 lg:col-span-3">
-          <label class="inline-flex items-center gap-2 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 cursor-pointer">
-            <input type="checkbox" id="allowNearDuplicateCheckbox" class="rounded border-amber-400 text-[#166534] focus:ring-[#166534]" />
+        <div id="nearDuplicateWrap" class="hidden">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-amber-950 bg-amber-50 border border-amber-300 rounded-lg px-3.5 py-2.5 cursor-pointer">
+            <input type="checkbox" id="allowNearDuplicateCheckbox" class="rounded border-amber-400 text-[#0f5132] focus:ring-[#0f5132]" />
             <span>Confirm this is a different person with the same first and last name (allows saving near-duplicate).</span>
           </label>
         </div>
       </form>
     </section>
 
-    <section class="rounded-2xl bg-white border border-emerald-200/80 p-5 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <section class="civic-card rounded-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-3.5">
         <div>
-          <h2 class="text-base font-bold text-[#14532D]">Bulk Paste or Upload Resident Rows</h2>
-          <p class="text-xs text-slate-500">Upload a .xlsx, .csv, or .tsv file or paste rows under the selected barangay leader.</p>
+          <h2 class="text-base font-bold tracking-tight text-[#0f3d26]">Bulk Paste or Upload Resident Rows</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Upload a .xlsx, .csv, or .tsv file or paste rows under the selected barangay leader.</p>
         </div>
-        <span id="bulkRowsStatus" class="text-xs font-medium text-emerald-700"></span>
+        <span id="bulkRowsStatus" class="text-xs font-semibold text-[#0f5132] tabular-nums"></span>
       </div>
 
-      <form id="bulkProfilesForm" class="space-y-3" enctype="multipart/form-data">
+      <form id="bulkProfilesForm" class="space-y-3.5" enctype="multipart/form-data">
         <div class="grid sm:grid-cols-2 gap-3">
           <div>
-            <label for="bulkLeaderSelect" class="block text-xs font-semibold text-[#14532D] mb-1">Barangay Leader Choices</label>
+            <label for="bulkLeaderSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Barangay Leader Choices</label>
             <select
               id="bulkLeaderSelect"
-              class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+              class="civic-input w-full rounded-lg px-3 py-2 text-xs"
             ></select>
           </div>
           <div>
-            <label for="bulkBatchLeader" class="block text-xs font-semibold text-[#14532D] mb-1">Or Type Leader Name</label>
+            <label for="bulkBatchLeader" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Or Type Leader Name</label>
             <input
               type="text"
               id="bulkBatchLeader"
               placeholder="Leader name for duplicate attribution"
-              class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+              class="civic-input w-full rounded-lg px-3 py-2 text-xs"
             />
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg bg-[#F7FCF8] border border-emerald-200 p-3">
+        <div class="section-band flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl p-3.5">
           <div class="flex-1">
-            <label for="bulkProfilesFile" class="block text-xs font-semibold text-[#14532D] mb-1">
+            <label for="bulkProfilesFile" class="block text-xs font-semibold text-[#0f3d26] mb-1">
               Upload Spreadsheet (.xlsx, .csv, .tsv)
             </label>
             <input
@@ -387,13 +442,13 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
               id="bulkProfilesFile"
               name="import_file"
               accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              class="block w-full text-xs text-slate-700 file:mr-3 file:rounded-lg file:border file:border-emerald-300 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#14532D] hover:file:bg-emerald-50 cursor-pointer"
+              class="block w-full text-xs text-slate-700 file:mr-3 file:rounded-lg file:border file:border-emerald-900/15 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#0f3d26] hover:file:bg-emerald-50 cursor-pointer"
             />
           </div>
           <button
             type="button"
             id="uploadFileBtn"
-            class="shrink-0 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-semibold text-[#14532D] px-4 py-2 transition cursor-pointer"
+            class="shrink-0 rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 text-xs font-semibold text-[#0f3d26] px-4 py-2 transition cursor-pointer"
           >
             Upload File
           </button>
@@ -401,20 +456,20 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#166
 
         <textarea
           id="bulkProfilesInput"
-          rows="7"
+          rows="6"
           placeholder="Full Name	Barangay	Gender
 Dela Cruz, Marco Antonio	Amaga	Male"
-          class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-[#166534]"
+          class="civic-input w-full rounded-lg px-3.5 py-2.5 text-xs font-mono"
         ></textarea>
-        <div id="entryBulkDuplicatesBox" class="hidden max-h-52 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/70 divide-y divide-rose-100 text-xs"></div>
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="entryBulkDuplicatesBox" class="hidden max-h-52 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/80 divide-y divide-rose-100 text-xs"></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
           <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#166534]" />
+            <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#0f5132]" />
             <span>Allow near-duplicates (same first & last name)</span>
           </label>
           <button
             type="submit"
-            class="rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer"
+            class="rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer shadow-xs"
           >
             Import Pasted Rows
           </button>
@@ -481,12 +536,12 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       }
       msgEl.textContent = text;
 
-      card.className = `pointer-events-auto w-full max-w-xl rounded-2xl border-2 px-5 py-4 shadow-2xl backdrop-blur-xs transition-all duration-200 flex items-start justify-between gap-3.5 ring-4 ${
+      card.className = `pointer-events-auto w-full max-w-xl rounded-2xl border px-5 py-4 shadow-2xl backdrop-blur-md transition-all duration-200 flex items-start justify-between gap-4 border-l-4 ${
         isDuplicate
-          ? 'bg-rose-50 border-rose-400 text-rose-950 ring-rose-500/20'
+          ? 'bg-rose-50/95 border-rose-200 border-l-rose-600 text-rose-950'
           : isError
-            ? 'bg-amber-50 border-amber-400 text-amber-950 ring-amber-500/20'
-            : 'bg-emerald-50 border-emerald-400 text-[#14532D] ring-emerald-600/20'
+            ? 'bg-amber-50/95 border-amber-200 border-l-amber-600 text-amber-950'
+            : 'bg-emerald-50/95 border-emerald-200 border-l-[#0f5132] text-[#0f3d26]'
       }`;
       banner.classList.remove('hidden');
 
@@ -638,7 +693,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       }
 
       if (!matches.length) {
-        nameHistoryBox.className = 'mt-1.5 rounded-lg border border-emerald-200 bg-[#F4FBF6] px-3 py-1.5 text-[11px] text-slate-600';
+        nameHistoryBox.className = 'mt-1.5 rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-3 py-1.5 text-[11px] text-slate-600';
         nameHistoryBox.textContent = `No history match yet (${EXISTING_NAMES.length} saved names in registry).`;
         nameHistoryBox.classList.remove('hidden');
         return;
@@ -650,7 +705,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
           ? 'Possible duplicate (same first & last name):'
           : 'Name history matches:';
 
-      nameHistoryBox.className = 'mt-1.5 rounded-xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-950';
+      nameHistoryBox.className = 'mt-1.5 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-sm font-medium text-amber-950';
       nameHistoryBox.innerHTML = `
         <p class="font-semibold">${heading}</p>
         <ul class="mt-1 list-disc pl-4 space-y-0.5 text-xs">
