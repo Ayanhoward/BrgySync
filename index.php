@@ -47,7 +47,7 @@ $leaderExpr = in_array('listed_by_leader', $cols, true) ? 'listed_by_leader' : "
 $resProfiles = $conn->query(
   "SELECT id, barangay_id, full_name, {$designationExpr}, {$leaderExpr}, sex, birth_date, purok
    FROM brgysync_profiles
-   ORDER BY full_name ASC"
+   ORDER BY id ASC"
 );
 if ($resProfiles) {
   while ($row = $resProfiles->fetch_assoc()) {
@@ -638,28 +638,48 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
     let kpiSlide = 0;
 
-    function getLeaderKey(profile) {
+    function getFolderLeadersOrdered(rows) {
+      const leaders = [];
+      const seen = new Set();
+
+      const addLeader = (raw) => {
+        const clean = String(raw || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          leaders.push(clean);
+        }
+      };
+
+      rows.forEach((r) => {
+        if ((r.designation || '').toLowerCase() === 'leader') {
+          addLeader(r.full_name);
+        }
+      });
+
+      rows.forEach((r) => {
+        if ((r.designation || '').toLowerCase() !== 'leader') {
+          addLeader(r.listed_by_leader);
+        }
+      });
+
+      return leaders;
+    }
+
+    function getLeaderKey(profile, folderRows = []) {
       if ((profile?.designation || '').toLowerCase() === 'leader') {
         return (profile.full_name || '').trim() || 'Unassigned Leader';
       }
       const attributed = String(profile?.listed_by_leader || '').trim();
-      return attributed || 'Unassigned Leader';
-    }
+      if (attributed) return attributed;
 
-    function getFolderLeaders(rows) {
-      const leaders = new Set();
-      rows.forEach((r) => {
-        if ((r.designation || '').toLowerCase() === 'leader' && String(r.full_name || '').trim()) {
-          leaders.add(String(r.full_name).trim());
-        } else if (String(r.listed_by_leader || '').trim()) {
-          leaders.add(String(r.listed_by_leader).trim());
-        }
-      });
-      return Array.from(leaders).sort((a, b) => a.localeCompare(b));
+      const leaders = getFolderLeadersOrdered(folderRows);
+      return leaders[0] || 'Unassigned Leader';
     }
 
     function getFolderLeaderSummary(rows, fallback = 'Unassigned') {
-      const leaders = getFolderLeaders(rows);
+      const leaders = getFolderLeadersOrdered(rows);
       if (!leaders.length) return fallback;
       return leaders.length === 1 ? leaders[0] : `${leaders[0]} (+${leaders.length - 1})`;
     }
@@ -745,7 +765,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const placeProfiles = activePlace
         ? state.profiles.filter((p) => Number(p.barangay_id) === Number(activePlace.id))
         : [];
-      const folderLeaders = getFolderLeaders(placeProfiles);
+      const folderLeaders = getFolderLeadersOrdered(placeProfiles);
       const activeLeaderName = getFolderLeaderSummary(placeProfiles, 'Unassigned');
       const activeMemberCount = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader').length;
 
@@ -896,13 +916,13 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const bulkDupBox = document.getElementById('bulkDuplicatesBox');
 
       function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-      }
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      } 
 
       function normalizeText(value) {
         return String(value ?? '')
@@ -951,7 +971,8 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         if (!tokens.length) return [];
         return state.profiles.filter((p) => {
           const brgyName = placeMapById.get(Number(p.barangay_id)) || '';
-          const leaderKey = getLeaderKey(p);
+          const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(p.barangay_id));
+          const leaderKey = getLeaderKey(p, folderRows);
           const hay = [
             p.full_name,
             brgyName,
@@ -1034,7 +1055,8 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           <div class="divide-y divide-emerald-50">
             ${matches.map((p) => {
               const brgyName = placeMapById.get(Number(p.barangay_id)) || 'Folder';
-              const leaderKey = getLeaderKey(p);
+              const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(p.barangay_id));
+              const leaderKey = getLeaderKey(p, folderRows);
               return `
                 <button
                   type="button"
@@ -1150,7 +1172,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         previewPlaceId = targetId;
         const members = state.profiles.filter((r) => Number(r.barangay_id) === targetId);
         const membersOnly = members.filter((r) => (r.designation || '').toLowerCase() !== 'leader');
-        const leaders = getFolderLeaders(members);
+        const leaders = getFolderLeadersOrdered(members);
 
         previewTitle.textContent = `${place.name} Folder`;
         previewMeta.textContent = `${membersOnly.length} members • ${leaders.length} leader group(s)`;
@@ -1166,7 +1188,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
               <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-[#F7FCF8] px-3 py-2">
                 <div class="min-w-0">
                   <p class="text-xs font-medium text-slate-800 truncate">${escapeHtml(m.full_name)}</p>
-                  <p class="text-[10px] text-slate-500 truncate">Leader: ${escapeHtml(getLeaderKey(m))}</p>
+                  <p class="text-[10px] text-slate-500 truncate">Leader: ${escapeHtml(getLeaderKey(m, members))}</p>
                 </div>
                 <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   (m.designation || '').toLowerCase() === 'leader'
@@ -1210,7 +1232,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         bulkSelect.value = String(targetId);
 
         const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === targetId);
-        const leaders = getFolderLeaders(folderRows);
+        const leaders = getFolderLeadersOrdered(folderRows);
         bulkBatchLeaderInput.value = leaders[0] || '';
 
         bulkDupBox.classList.add('hidden');
@@ -1384,27 +1406,28 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       function renderFolderTableHtml(place) {
         const allInPlace = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
         const membersOnly = allInPlace.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
+        const leaderNames = getFolderLeadersOrdered(allInPlace);
         const grouped = new Map();
 
         allInPlace.forEach((p) => {
-          const leaderName = getLeaderKey(p);
+          const leaderName = getLeaderKey(p, allInPlace);
           if (!grouped.has(leaderName)) grouped.set(leaderName, []);
           grouped.get(leaderName).push(p);
         });
 
-        const leaderNames = Array.from(grouped.keys()).sort((a, b) => a.localeCompare(b));
+        const groupKeys = Array.from(grouped.keys());
         const activeFilter = state.leaderFilter && (state.leaderFilter === 'all' || grouped.has(state.leaderFilter))
           ? state.leaderFilter
           : 'all';
 
-        const visibleLeaders = activeFilter === 'all' ? leaderNames : [activeFilter];
+        const visibleLeaders = activeFilter === 'all' ? groupKeys : [activeFilter];
         const folderLeaderSummary = getFolderLeaderSummary(allInPlace, 'Unassigned');
 
-        const filterButtonsHtml = leaderNames.length > 1
+        const filterButtonsHtml = groupKeys.length > 1
           ? `
             <div class="no-print flex flex-wrap items-center gap-1.5 px-3.5 sm:px-4 py-2.5 bg-[#F7FCF8] border-b border-emerald-100">
               <button type="button" data-leader-filter="all" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${activeFilter === 'all' ? 'bg-[#166534] text-white' : 'bg-white border border-emerald-200 text-[#14532D]'}">All Leaders (${membersOnly.length})</button>
-              ${leaderNames.map((leaderName) => {
+              ${groupKeys.map((leaderName) => {
                 const rows = grouped.get(leaderName) || [];
                 const count = rows.length;
                 const active = activeFilter === leaderName;
@@ -1472,7 +1495,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         grid.innerHTML = state.places
           .map((place) => {
             const placeProfiles = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
-            const leaders = getFolderLeaders(placeProfiles);
+            const leaders = getFolderLeadersOrdered(placeProfiles);
             const cardLeader = getFolderLeaderSummary(placeProfiles, 'Unassigned');
             const membersOnly = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
             const memberCount = membersOnly.length;
@@ -1572,7 +1595,6 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
               birth_date: payload.birth_date,
               purok: payload.purok,
             };
-            state.profiles.sort((a, b) => a.full_name.localeCompare(b.full_name));
             state.highlightedProfileId = payload.id;
           }
 
@@ -1643,9 +1665,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           const headers = ['Barangay', 'Leader', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
           const lines = [headers.join(',')];
           state.profiles.forEach((p) => {
+            const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(p.barangay_id));
             const row = [
               placeMap[Number(p.barangay_id)] || '',
-              getLeaderKey(p),
+              getLeaderKey(p, folderRows),
               p.full_name,
               p.designation,
               p.sex,
