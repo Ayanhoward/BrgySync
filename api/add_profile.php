@@ -50,6 +50,10 @@ function normalize_person_name(string $name): string {
 $barangayId = (int)($data['barangay_id'] ?? 0);
 $fullName = trim((string)($data['full_name'] ?? ''));
 $designation = trim((string)($data['designation'] ?? ($data['role'] ?? 'Member')));
+$requestedLeader = trim((string)(
+    $data['listed_by_leader']
+    ?? ($data['assigned_leader'] ?? ($data['leader_name'] ?? ''))
+));
 $batchLabel = normalize_batch_label((string)($data['batch_label'] ?? 'Batch 1'));
 $sex = trim((string)($data['sex'] ?? ''));
 $birthDateRaw = trim((string)($data['birth_date'] ?? ''));
@@ -107,7 +111,6 @@ if ($dupRes) {
 if ($matchedDup !== null && !$allowNearDup) {
     $dupBarangayId = (int)$matchedDup['barangay_id'];
     $dupBatch = normalize_batch_label((string)($matchedDup['batch_label'] ?? 'Batch 1'));
-    $dupBatchNum = extract_batch_number($dupBatch);
 
     $brgyName = 'Folder';
     $bStmt = $conn->prepare('SELECT name FROM barangays WHERE id = ? LIMIT 1');
@@ -120,68 +123,8 @@ if ($matchedDup !== null && !$allowNearDup) {
         }
     }
 
-    $leaderName = '';
-    $batchCol = $hasBatchLabel ? 'batch_label' : "'Batch 1'";
-    $listedCol = $hasListedByLeader ? 'listed_by_leader' : "''";
-
-    $lStmt = $conn->prepare(
-        "SELECT full_name, {$roleCheckExpr} AS role_val, {$batchCol} AS batch_val, {$listedCol} AS listed_val
-         FROM brgysync_profiles
-         WHERE barangay_id = ?
-         ORDER BY id ASC"
-    );
-
-    $exactBatchLeader = '';
-    $batch1Leader = '';
-    $exactBatchListed = '';
-    $batch1Listed = '';
-
-    if ($lStmt) {
-        $lStmt->bind_param('i', $dupBarangayId);
-        $lStmt->execute();
-        $lRes = $lStmt->get_result();
-        while ($r = $lRes->fetch_assoc()) {
-            $rName = trim((string)($r['full_name'] ?? ''));
-            $rRole = strtolower(trim((string)($r['role_val'] ?? '')));
-            $rBatch = normalize_batch_label((string)($r['batch_val'] ?? 'Batch 1'));
-            $rNum = extract_batch_number($rBatch);
-            $rListed = trim((string)($r['listed_val'] ?? ''));
-
-            if ($rRole === 'leader' && $rName !== '') {
-                if ($rNum === $dupBatchNum && $exactBatchLeader === '') {
-                    $exactBatchLeader = $rName;
-                }
-                if ($rNum === 1 && $batch1Leader === '') {
-                    $batch1Leader = $rName;
-                }
-            }
-
-            if ($rListed !== '' && strcasecmp($rListed, 'Unassigned') !== 0) {
-                if ($rNum === $dupBatchNum && $exactBatchListed === '') {
-                    $exactBatchListed = $rListed;
-                }
-                if ($rNum === 1 && $batch1Listed === '') {
-                    $batch1Listed = $rListed;
-                }
-            }
-        }
-    }
-
     $dupListed = trim((string)($matchedDup['listed_by_leader'] ?? ''));
-
-    if ($exactBatchLeader !== '') {
-        $leaderName = $exactBatchLeader;
-    } elseif ($dupBatchNum === 1 && $batch1Leader !== '') {
-        $leaderName = $batch1Leader;
-    } elseif ($dupBatchNum === 1 && $batch1Listed !== '') {
-        $leaderName = $batch1Listed;
-    } elseif ($dupListed !== '' && strcasecmp($dupListed, 'Unassigned') !== 0 && extract_batch_number($dupBatch) === $dupBatchNum) {
-        $leaderName = $dupListed;
-    } elseif ($exactBatchListed !== '') {
-        $leaderName = $exactBatchListed;
-    } else {
-        $leaderName = 'Unassigned';
-    }
+    $leaderName = $dupListed !== '' ? $dupListed : 'Unassigned';
 
     http_response_code(409);
     echo json_encode([
@@ -205,6 +148,8 @@ $listedByLeaderValue = '';
 if ($hasListedByLeader) {
     if ($roleValue === 'leader') {
         $listedByLeaderValue = $fullName;
+    } elseif ($requestedLeader !== '') {
+        $listedByLeaderValue = preg_replace('/\s+/', ' ', $requestedLeader);
     } else {
         $targetBatchNum = extract_batch_number($batchLabel);
         $batchCol = $hasBatchLabel ? 'batch_label' : "'Batch 1'";
@@ -302,29 +247,6 @@ if (!$ok) {
 }
 
 $newId = (int)$conn->insert_id;
-
-if ($roleValue === 'leader' && $hasListedByLeader && $hasBatchLabel) {
-    $targetBatchNum = extract_batch_number($batchLabel);
-    $syncStmt = $conn->prepare(
-        "SELECT id, batch_label
-         FROM brgysync_profiles
-         WHERE barangay_id = ? AND LOWER({$roleCheckExpr}) <> 'leader'"
-    );
-    if ($syncStmt) {
-        $syncStmt->bind_param('i', $barangayId);
-        $syncStmt->execute();
-        $sRes = $syncStmt->get_result();
-        $updStmt = $conn->prepare('UPDATE brgysync_profiles SET listed_by_leader = ? WHERE id = ?');
-        while ($sr = $sRes->fetch_assoc()) {
-            $sBatch = normalize_batch_label((string)($sr['batch_label'] ?? 'Batch 1'));
-            if (extract_batch_number($sBatch) === $targetBatchNum && $updStmt) {
-                $sid = (int)$sr['id'];
-                $updStmt->bind_param('si', $fullName, $sid);
-                $updStmt->execute();
-            }
-        }
-    }
-}
 
 echo json_encode([
     'ok' => true,
