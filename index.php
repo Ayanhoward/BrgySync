@@ -509,6 +509,15 @@ function navClass(bool $active): string {
             </div>
           </div>
 
+          <div>
+            <label for="edit_leader" class="block text-xs font-semibold text-slate-700 mb-1">Assigned Leader</label>
+            <select
+              id="edit_leader"
+              name="listed_by_leader"
+              class="w-full min-h-[40px] rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#166534]"
+            ></select>
+          </div>
+
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label for="edit_birth_date" class="block text-xs font-semibold text-slate-700 mb-1">Birth Date</label>
@@ -639,7 +648,11 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
     let kpiSlide = 0;
 
     function normLeaderName(v) {
-      return String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      return String(v ?? '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .replace(/\s+/g, ' ');
     }
 
     function getFolderLeadersOrdered(rows) {
@@ -660,6 +673,15 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       return leaders;
     }
 
+    function matchLeaderInFolder(attributed, activeLeaders) {
+      const targetNorm = normLeaderName(attributed);
+      if (!targetNorm) return '';
+      const exact = activeLeaders.find((l) => normLeaderName(l) === targetNorm);
+      if (exact) return exact;
+      const prefixMatches = activeLeaders.filter((l) => normLeaderName(l).startsWith(`${targetNorm} `));
+      return prefixMatches.length === 1 ? prefixMatches[0] : '';
+    }
+
     function getLeaderKey(profile, folderRows = []) {
       if ((profile?.designation || '').toLowerCase() === 'leader') {
         return String(profile.full_name || '').trim().replace(/\s+/g, ' ') || 'Unassigned Leader';
@@ -668,7 +690,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       if (!attributed) return 'Unassigned Leader';
 
       const activeLeaders = getFolderLeadersOrdered(folderRows);
-      const match = activeLeaders.find((l) => normLeaderName(l) === normLeaderName(attributed));
+      const match = matchLeaderInFolder(attributed, activeLeaders);
       return match || `${attributed} (Former Leader)`;
     }
 
@@ -899,6 +921,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       const editModal = document.getElementById('editProfileModal');
       const editForm = document.getElementById('editProfileForm');
+      const editLeaderSelect = document.getElementById('edit_leader');
 
       const bulkModal = document.getElementById('bulkImportModal');
       const bulkForm = document.getElementById('bulkImportForm');
@@ -1205,10 +1228,28 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const profile = state.profiles.find((p) => Number(p.id) === Number(profileId));
         if (!profile) return;
 
+        const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(profile.barangay_id));
+        const leaders = getFolderLeadersOrdered(folderRows);
+        const currentLeader = String(profile.listed_by_leader || '').trim();
+        const options = [...leaders];
+        if (currentLeader && !options.some((l) => normLeaderName(l) === normLeaderName(currentLeader))) {
+          options.push(currentLeader);
+        }
+
+        editLeaderSelect.innerHTML = [
+          '<option value="">Unassigned Leader</option>',
+          ...options.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`),
+        ].join('');
+
+        const matchedOpt = options.find((l) => normLeaderName(l) === normLeaderName(currentLeader))
+          || matchLeaderInFolder(currentLeader, options)
+          || currentLeader;
+
         document.getElementById('edit_id').value = String(profile.id);
         document.getElementById('edit_full_name').value = profile.full_name || '';
         document.getElementById('edit_designation').value = profile.designation || 'Member';
         document.getElementById('edit_sex').value = profile.sex || '';
+        editLeaderSelect.value = matchedOpt;
         document.getElementById('edit_birth_date').value = profile.birth_date || '';
         document.getElementById('edit_purok').value = profile.purok || '';
         editModal.classList.remove('hidden');
@@ -1342,7 +1383,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         }
       });
 
-      function renderProfileRows(rows, isMobile) {
+      function renderProfileRows(rows, isMobile, folderRows = []) {
         if (!rows.length) {
           return isMobile
             ? '<p class="p-4 text-center text-xs text-slate-500">No resident records under this leader.</p>'
@@ -1356,6 +1397,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
             const badgeCls = isLeader
               ? 'bg-emerald-100 text-[#14532D]'
               : 'bg-slate-100 text-slate-700';
+            const leaderLabel = getLeaderKey(p, folderRows);
 
             if (isMobile) {
               return `
@@ -1364,6 +1406,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                     <div class="min-w-0">
                       <p class="font-semibold text-sm text-slate-900 break-words">${idx + 1}. ${escapeHtml(p.full_name)}</p>
                       <p class="text-xs text-slate-500">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</p>
+                      <p class="text-[11px] text-[#14532D] font-medium">Leader: ${escapeHtml(leaderLabel)}</p>
                     </div>
                     <span class="shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeCls}">${escapeHtml(p.designation || 'Member')}</span>
                   </div>
@@ -1381,7 +1424,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
             return `
               <tr data-profile-row-id="${p.id}" class="${isHighlighted ? 'bg-emerald-100/80 ring-1 ring-inset ring-emerald-400' : 'hover:bg-[#F4FBF6]/80'}">
                 <td class="px-4 py-3 text-xs font-semibold text-slate-500 tabular-nums w-12">${idx + 1}</td>
-                <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(p.full_name)}</td>
+                <td class="px-4 py-3">
+                  <p class="font-medium text-slate-900">${escapeHtml(p.full_name)}</p>
+                  <p class="text-[11px] text-slate-500">Leader: ${escapeHtml(leaderLabel)}</p>
+                </td>
                 <td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeCls}">${escapeHtml(p.designation || 'Member')}</span></td>
                 <td class="px-4 py-3 text-slate-600">${escapeHtml(p.sex || '—')} · ${escapeHtml(p.birth_date || '—')}</td>
                 <td class="px-4 py-3 text-slate-700">${escapeHtml(p.purok || '—')}</td>
@@ -1442,7 +1488,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                       <span class="text-xs font-semibold text-slate-700 tabular-nums">${rows.length} record(s)</span>
                     </div>
                   </div>
-                  <div class="md:hidden divide-y divide-emerald-100">${renderProfileRows(rows, true)}</div>
+                  <div class="md:hidden divide-y divide-emerald-100">${renderProfileRows(rows, true, allInPlace)}</div>
                   <div class="hidden md:block overflow-x-auto">
                     <table class="w-full text-left text-sm">
                       <thead class="bg-white text-[11px] uppercase tracking-wider text-slate-600 border-b border-emerald-100">
@@ -1455,7 +1501,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                           <th class="no-print px-4 py-2.5 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody class="divide-y divide-emerald-50">${renderProfileRows(rows, false)}</tbody>
+                      <tbody class="divide-y divide-emerald-50">${renderProfileRows(rows, false, allInPlace)}</tbody>
                     </table>
                   </div>
                 </div>
@@ -1557,10 +1603,17 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       editForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const saveBtn = document.getElementById('saveEditBtn');
+        const designationVal = document.getElementById('edit_designation').value;
+        const fullNameVal = document.getElementById('edit_full_name').value.trim();
+        const chosenLeader = designationVal === 'Leader'
+          ? fullNameVal
+          : (editLeaderSelect.value || '').trim();
+
         const payload = {
           id: Number(document.getElementById('edit_id').value),
-          full_name: document.getElementById('edit_full_name').value.trim(),
-          designation: document.getElementById('edit_designation').value,
+          full_name: fullNameVal,
+          designation: designationVal,
+          listed_by_leader: chosenLeader,
           sex: document.getElementById('edit_sex').value,
           birth_date: document.getElementById('edit_birth_date').value,
           purok: document.getElementById('edit_purok').value.trim(),
@@ -1585,6 +1638,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
               ...state.profiles[idx],
               full_name: payload.full_name,
               designation: payload.designation,
+              listed_by_leader: payload.listed_by_leader,
               sex: payload.sex,
               birth_date: payload.birth_date,
               purok: payload.purok,

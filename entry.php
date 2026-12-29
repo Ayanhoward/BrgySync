@@ -444,7 +444,11 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     }
 
     function normalizeLeaderKey(v) {
-      return String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      return String(v ?? '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .replace(/\s+/g, ' ');
     }
 
     function tokenizeName(v) {
@@ -507,6 +511,18 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const bulkBatchLeaderInput = document.getElementById('bulkBatchLeader');
     const fullNameInput = document.getElementById('fullNameInput');
 
+    function resolveCanonicalLeader(barangayId, rawName) {
+      const key = String(Number(barangayId));
+      const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
+      if (!clean) return '';
+      const list = Array.isArray(leadersByBarangay[key]) ? leadersByBarangay[key] : [];
+      const norm = normalizeLeaderKey(clean);
+      const exact = list.find((n) => normalizeLeaderKey(n) === norm);
+      if (exact) return exact;
+      const prefixMatches = list.filter((n) => normalizeLeaderKey(n).startsWith(`${norm} `));
+      return prefixMatches.length === 1 ? prefixMatches[0] : clean;
+    }
+
     function registerBarangayLeader(barangayId, leaderName) {
       const key = String(Number(barangayId));
       const clean = String(leaderName || '').trim().replace(/\s+/g, ' ');
@@ -520,10 +536,12 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     }
 
     function renderLeaderChoices(preferredLeader = '') {
-      const key = String(Number(selectedPlaceId || barangaySelect.value || 0));
+      const bId = Number(selectedPlaceId || barangaySelect.value || 0);
+      const key = String(bId);
       const list = Array.isArray(leadersByBarangay[key]) ? leadersByBarangay[key] : [];
       const currentValue = preferredLeader || listedByLeaderInput.value.trim() || leaderSelect.value;
-      const currentKey = normalizeLeaderKey(currentValue);
+      const canonical = resolveCanonicalLeader(bId, currentValue);
+      const currentKey = normalizeLeaderKey(canonical);
 
       leaderSelect.innerHTML = [
         '<option value="">Select leader for this barangay</option>',
@@ -532,6 +550,9 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
       const matched = list.find((n) => normalizeLeaderKey(n) === currentKey);
       leaderSelect.value = matched || '';
+      if (matched) {
+        listedByLeaderInput.value = matched;
+      }
 
       bulkLeaderSelect.innerHTML = [
         '<option value="">Select leader for this barangay</option>',
@@ -734,13 +755,15 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
     document.getElementById('profileForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const bId = Number(barangaySelect.value);
       const desigVal = designationSelect.value;
       const fullNameVal = fullNameInput.value.trim().replace(/\s+/g, ' ');
       const typedLeader = listedByLeaderInput.value.trim().replace(/\s+/g, ' ');
       const selectedLeader = leaderSelect.value.trim().replace(/\s+/g, ' ');
-      const chosenLeader = desigVal === 'Leader'
+      const rawLeader = desigVal === 'Leader'
         ? fullNameVal
         : (typedLeader || selectedLeader);
+      const chosenLeader = resolveCanonicalLeader(bId, rawLeader);
 
       if (desigVal !== 'Leader' && !chosenLeader) {
         showToast('Please select or type an assigned leader for this member.', true);
@@ -748,7 +771,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       }
 
       const payload = {
-        barangay_id: Number(barangaySelect.value),
+        barangay_id: bId,
         role: desigVal.toLowerCase(),
         designation: desigVal,
         listed_by_leader: chosenLeader,
@@ -810,7 +833,9 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     let rowsPasteTimer = null;
 
     function getBulkLeaderValue() {
-      return (bulkBatchLeaderInput.value.trim() || bulkLeaderSelect.value.trim()).replace(/\s+/g, ' ');
+      const bId = Number(selectedPlaceId || barangaySelect.value || 0);
+      const raw = (bulkBatchLeaderInput.value.trim() || bulkLeaderSelect.value.trim()).replace(/\s+/g, ' ');
+      return resolveCanonicalLeader(bId, raw);
     }
 
     function applyImportResult(data) {
