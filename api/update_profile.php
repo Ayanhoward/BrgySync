@@ -19,12 +19,13 @@ if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csr
   exit;
 }
 
-$id          = (int)($input['id'] ?? 0);
-$fullName    = trim((string)($input['full_name'] ?? ''));
-$designation = trim((string)($input['designation'] ?? 'Member'));
-$sex         = trim((string)($input['sex'] ?? ''));
-$birthDate   = trim((string)($input['birth_date'] ?? ''));
-$purok       = trim((string)($input['purok'] ?? ''));
+$id             = (int)($input['id'] ?? 0);
+$fullName       = trim((string)($input['full_name'] ?? ''));
+$designation    = trim((string)($input['designation'] ?? 'Member'));
+$listedByLeader = preg_replace('/\s+/', ' ', trim((string)($input['listed_by_leader'] ?? ''))) ?? '';
+$sex            = trim((string)($input['sex'] ?? ''));
+$birthDate      = trim((string)($input['birth_date'] ?? ''));
+$purok          = trim((string)($input['purok'] ?? ''));
 
 if ($id <= 0 || $fullName === '') {
   http_response_code(400);
@@ -47,31 +48,51 @@ if ($colRes) {
 $desigCol = in_array('designation', $cols, true)
   ? 'designation'
   : (in_array('role', $cols, true) ? 'role' : null);
+$leaderCol = in_array('listed_by_leader', $cols, true) ? 'listed_by_leader' : null;
 
 $normName = normalize_name($fullName);
 $birthDateDb = ($birthDate !== '') ? $birthDate : null;
 
+$setClauses = [
+  'full_name = ?',
+  'norm_name = ?',
+];
+$types = 'ss';
+$params = [&$fullName, &$normName];
+
 if ($desigCol !== null) {
-  $stmt = $conn->prepare(
-    "UPDATE brgysync_profiles
-     SET full_name = ?, norm_name = ?, {$desigCol} = ?, sex = ?, birth_date = ?, purok = ?
-     WHERE id = ?"
-  );
-  $stmt->bind_param('ssssssi', $fullName, $normName, $designation, $sex, $birthDateDb, $purok, $id);
-} else {
-  $stmt = $conn->prepare(
-    'UPDATE brgysync_profiles
-     SET full_name = ?, norm_name = ?, sex = ?, birth_date = ?, purok = ?
-     WHERE id = ?'
-  );
-  $stmt->bind_param('sssssi', $fullName, $normName, $sex, $birthDateDb, $purok, $id);
+  $setClauses[] = "{$desigCol} = ?";
+  $types .= 's';
+  $params[] = &$designation;
 }
+
+if ($leaderCol !== null) {
+  $setClauses[] = "{$leaderCol} = ?";
+  $types .= 's';
+  $params[] = &$listedByLeader;
+}
+
+$setClauses[] = 'sex = ?';
+$setClauses[] = 'birth_date = ?';
+$setClauses[] = 'purok = ?';
+$types .= 'sss';
+$params[] = &$sex;
+$params[] = &$birthDateDb;
+$params[] = &$purok;
+
+$types .= 'i';
+$params[] = &$id;
+
+$sql = 'UPDATE brgysync_profiles SET ' . implode(', ', $setClauses) . ' WHERE id = ?';
+$stmt = $conn->prepare($sql);
 
 if (!$stmt) {
   http_response_code(500);
   echo json_encode(['ok' => false, 'error' => 'Failed to prepare statement.']);
   exit;
 }
+
+$stmt->bind_param($types, ...$params);
 
 if ($stmt->execute()) {
   echo json_encode(['ok' => true]);
