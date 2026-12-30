@@ -99,11 +99,98 @@ $navActive = 'bs-nav-pill bs-nav-pill--active';
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/brgysync-theme.css" />
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #e9f3ed;
+      color: #0f2419;
+    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .bs-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #dcebe2;
+      border-bottom: 1px solid rgba(15, 81, 50, 0.16);
+      overflow: hidden;
+    }
+    .bs-nav-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.42rem 0.9rem;
+      border-radius: 0.6rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .bs-nav-pill--idle {
+      background: rgba(255, 255, 255, 0.86);
+      color: #0f3d26;
+      border: 1px solid rgba(15, 81, 50, 0.16);
+    }
+    .bs-nav-pill--idle:hover { background: #ffffff; }
+    .bs-nav-pill--active {
+      background: #0f5132;
+      color: #ffffff;
+      border: 1px solid #0f5132;
+    }
+    .bs-surface {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #cfe2d6;
+      box-shadow: 0 12px 28px -24px rgba(15, 36, 25, 0.35);
+    }
     .section-band {
       background: var(--surface-tint, #f7faf8);
-      border: 1px solid #e3ece6;
+      border: 1px solid #cfe2d6;
     }
+    .bs-input {
+      width: 100%;
+      border-radius: 0.65rem;
+      border: 1px solid #bfd4c7;
+      background: #f7fbf8;
+      color: #0f2419;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .bs-input:focus {
+      background: #ffffff;
+      border-color: #0f5132;
+      box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.14);
+    }
+    .bs-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.65rem;
+      background: #0f5132;
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.6rem 1rem;
+      border: 1px solid #0f5132;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .bs-btn-primary:hover { background: #0c4128; }
+    .bs-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.65rem;
+      background: #f4faf6;
+      color: #0f3d26;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.6rem 1rem;
+      border: 1px solid #bfd4c7;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .bs-btn-secondary:hover { background: #e3f2e8; }
   </style>
 </head>
 <body class="relative overflow-x-hidden min-h-screen antialiased">
@@ -198,7 +285,7 @@ $navActive = 'bs-nav-pill bs-nav-pill--active';
         <span class="text-[11px] font-semibold text-slate-500 tabular-nums"><?= count($barangays) ?> folders</span>
       </div>
 
-      <form id="addPlaceForm" class="flex flex-col sm:flex-row gap-2.5 max-w-xl">
+      <form id="addPlaceForm" class="flex flex-col sm:flex-row gap-3 max-w-xl">
         <input
           type="text"
           id="newPlaceName"
