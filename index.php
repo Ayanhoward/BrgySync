@@ -882,6 +882,43 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       return normalizeLeaderKey(v);
     }
 
+    function matchLeaderInFolder(attributed, activeLeaders) {
+      const targetNorm = normLeaderName(attributed);
+      if (!targetNorm) return '';
+      const exact = activeLeaders.find((l) => normLeaderName(l) === targetNorm);
+      if (exact) return exact;
+      const prefixMatches = activeLeaders.filter((l) => normLeaderName(l).startsWith(`${targetNorm} `));
+      return prefixMatches.length === 1 ? prefixMatches[0] : '';
+    }
+
+    function getPrimaryFolderLeader(rows) {
+      const activeLeaders = rows.filter((r) => (r.designation || '').toLowerCase() === 'leader');
+      if (!activeLeaders.length) return '';
+
+      const seen = new Set();
+      const leaders = [];
+
+      activeLeaders.forEach((r) => {
+        const clean = String(r.full_name || '').trim().replace(/\s+/g, ' ');
+        const key = normLeaderName(clean);
+        if (clean && !seen.has(key)) {
+          seen.add(key);
+          leaders.push(clean);
+        }
+      });
+
+      const attributedPrimary = activeLeaders
+        .map((r) => String(r.listed_by_leader || '').trim().replace(/\s+/g, ' '))
+        .find((attr) => attr && normLeaderName(attr) !== 'unassigned leader');
+
+      if (attributedPrimary) {
+        const match = matchLeaderInFolder(attributedPrimary, leaders);
+        return match || attributedPrimary;
+      }
+
+      return leaders[0] || '';
+    }
+
     function getFolderLeadersOrdered(rows) {
       const leaders = [];
       const seen = new Set();
@@ -897,39 +934,43 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         }
       });
 
+      const primary = getPrimaryFolderLeader(rows);
+      if (primary) {
+        const primaryKey = normLeaderName(primary);
+        return leaders.filter((l) => normLeaderName(l) === primaryKey).concat(
+          leaders.filter((l) => normLeaderName(l) !== primaryKey)
+        );
+      }
+
       return leaders;
     }
 
-    function matchLeaderInFolder(attributed, activeLeaders) {
-      const targetNorm = normLeaderName(attributed);
-      if (!targetNorm) return '';
-      const exact = activeLeaders.find((l) => normLeaderName(l) === targetNorm);
-      if (exact) return exact;
-      const prefixMatches = activeLeaders.filter((l) => normLeaderName(l).startsWith(`${targetNorm} `));
-      return prefixMatches.length === 1 ? prefixMatches[0] : '';
-    }
-
     function getLeaderKey(profile, folderRows = []) {
+      const activeLeaders = getFolderLeadersOrdered(folderRows);
+      if (!activeLeaders.length) return 'Unassigned Leader';
+
       const attributed = String(profile?.listed_by_leader || '').trim().replace(/\s+/g, ' ');
       const isLeaderRow = (profile?.designation || '').toLowerCase() === 'leader';
-      const activeLeaders = getFolderLeadersOrdered(folderRows);
 
-      if (!attributed || normLeaderName(attributed) === 'unassigned leader') {
+      if (attributed && normLeaderName(attributed) !== 'unassigned leader') {
+        const match = matchLeaderInFolder(attributed, activeLeaders);
+        if (match) return match;
         if (isLeaderRow) {
           const selfName = String(profile?.full_name || '').trim().replace(/\s+/g, ' ');
-          const selfMatch = matchLeaderInFolder(selfName, activeLeaders);
-          if (selfMatch) return selfMatch;
+          return matchLeaderInFolder(selfName, activeLeaders) || selfName || getPrimaryFolderLeader(folderRows);
         }
-        return 'Unassigned Leader';
+        return getPrimaryFolderLeader(folderRows);
       }
 
-      const match = matchLeaderInFolder(attributed, activeLeaders);
-      if (match) return match;
+      if (isLeaderRow) {
+        const selfName = String(profile?.full_name || '').trim().replace(/\s+/g, ' ');
+        return matchLeaderInFolder(selfName, activeLeaders) || selfName || getPrimaryFolderLeader(folderRows);
+      }
 
-      return 'Unassigned Leader';
+      return getPrimaryFolderLeader(folderRows);
     }
 
-    function getFolderLeaderSummary(rows, fallback = 'Unassigned') {
+    function getFolderLeaderSummary(rows, fallback = 'Unassigned Leader') {
       const leaders = getFolderLeadersOrdered(rows);
       if (!leaders.length) return fallback;
       return leaders.length === 1 ? leaders[0] : `${leaders[0]} (+${leaders.length - 1})`;
@@ -1017,7 +1058,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         ? state.profiles.filter((p) => Number(p.barangay_id) === Number(activePlace.id))
         : [];
       const folderLeaders = getFolderLeadersOrdered(placeProfiles);
-      const activeLeaderName = getFolderLeaderSummary(placeProfiles, 'Unassigned');
+      const activeLeaderName = getFolderLeaderSummary(placeProfiles, 'Unassigned Leader');
       const activeMemberCount = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader').length;
 
       kpiPlaces.textContent = String(state.places.length);
@@ -1190,13 +1231,22 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const saveBtn = document.getElementById('saveEditBtn');
         const designationVal = document.getElementById('edit_designation').value;
         const fullNameVal = document.getElementById('edit_full_name').value.trim();
+        const profileId = Number(document.getElementById('edit_id').value);
+        const currentProfile = state.profiles.find((p) => Number(p.id) === profileId);
+        const folderRows = currentProfile
+          ? state.profiles.filter((r) => Number(r.barangay_id) === Number(currentProfile.barangay_id))
+          : [];
         const rawLeader = (editLeaderSelect.value || '').trim();
+        const folderLeadersAfterEdit = getFolderLeadersOrdered(
+          folderRows.map((r) => (Number(r.id) === profileId ? { ...r, full_name: fullNameVal, designation: designationVal } : r))
+        );
+        const fallbackLeader = folderLeadersAfterEdit[0] || getPrimaryFolderLeader(folderRows);
         const chosenLeader = designationVal === 'Leader'
-          ? (normLeaderName(rawLeader) === 'unassigned leader' ? 'Unassigned Leader' : (rawLeader || fullNameVal))
-          : rawLeader;
+          ? (normLeaderName(rawLeader) === 'unassigned leader' ? (fallbackLeader || fullNameVal) : (rawLeader || fullNameVal))
+          : (normLeaderName(rawLeader) === 'unassigned leader' ? 'Unassigned Leader' : (rawLeader || fallbackLeader || 'Unassigned Leader'));
 
         const payload = {
-          id: Number(document.getElementById('edit_id').value),
+          id: profileId,
           full_name: fullNameVal,
           designation: designationVal,
           listed_by_leader: chosenLeader,
@@ -1229,6 +1279,18 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           showToast(err.message, true);
         } finally {
           saveBtn.disabled = false;
+        }
+      });
+
+      document.getElementById('edit_designation')?.addEventListener('change', (e) => {
+        const profileId = Number(document.getElementById('edit_id').value || 0);
+        const profile = state.profiles.find((p) => Number(p.id) === profileId);
+        if (!profile || e.target.value !== 'Leader') return;
+
+        const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(profile.barangay_id));
+        const primary = getPrimaryFolderLeader(folderRows);
+        if (primary && (!editLeaderSelect.value || normLeaderName(editLeaderSelect.value) === 'unassigned leader')) {
+          editLeaderSelect.value = primary;
         }
       });
 
@@ -1612,13 +1674,15 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const selfMatch = (profile.designation || '').toLowerCase() === 'leader'
           ? matchLeaderInFolder(profile.full_name || '', leaders)
           : '';
-        const isUnassigned = (!currentLeader || normLeaderName(currentLeader) === 'unassigned leader' || !matchedLeader) && !selfMatch;
+        const primaryLeader = getPrimaryFolderLeader(folderRows);
 
         document.getElementById('edit_id').value = String(profile.id);
         document.getElementById('edit_full_name').value = profile.full_name || '';
         document.getElementById('edit_designation').value = profile.designation || 'Member';
         document.getElementById('edit_sex').value = profile.sex || '';
-        editLeaderSelect.value = isUnassigned ? 'Unassigned Leader' : (matchedLeader || selfMatch);
+        editLeaderSelect.value = leaders.length
+          ? (matchedLeader || selfMatch || primaryLeader || leaders[0])
+          : 'Unassigned Leader';
         document.getElementById('edit_birth_date').value = profile.birth_date || '';
         document.getElementById('edit_purok').value = profile.purok || '';
         editModal.classList.remove('hidden');
@@ -2065,6 +2129,8 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const leaderNames = getFolderLeadersOrdered(allInPlace);
         const grouped = new Map();
 
+        leaderNames.forEach((name) => grouped.set(name, []));
+
         allInPlace.forEach((p) => {
           const leaderName = getLeaderKey(p, allInPlace);
           if (!grouped.has(leaderName)) grouped.set(leaderName, []);
@@ -2072,17 +2138,25 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         });
 
         const groupKeys = Array.from(grouped.keys());
+        const unassignedRows = grouped.get('Unassigned Leader') || [];
+        const hasUnassignedRows = unassignedRows.length > 0;
         const hasNamedLeaders = leaderNames.length > 0;
         const filterGroupKeys = hasNamedLeaders
           ? groupKeys.filter((k) => normLeaderName(k) !== 'unassigned leader')
           : groupKeys;
 
-        const activeFilter = state.leaderFilter && (state.leaderFilter === 'all' || filterGroupKeys.includes(state.leaderFilter))
+        const activeFilter = state.leaderFilter && (
+          state.leaderFilter === 'all' ||
+          filterGroupKeys.includes(state.leaderFilter) ||
+          (state.leaderFilter === 'Unassigned Leader' && hasUnassignedRows)
+        )
           ? state.leaderFilter
           : 'all';
 
-        const visibleLeaders = activeFilter === 'all' ? filterGroupKeys : [activeFilter];
-        const folderLeaderSummary = getFolderLeaderSummary(allInPlace, 'Unassigned');
+        const visibleLeaders = activeFilter === 'all'
+          ? [...filterGroupKeys, ...(hasUnassignedRows ? ['Unassigned Leader'] : [])]
+          : [activeFilter];
+        const folderLeaderSummary = getFolderLeaderSummary(allInPlace, 'Unassigned Leader');
 
         const filterButtonsHtml = filterGroupKeys.length > 1
           ? `
@@ -2163,7 +2237,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           .map((place) => {
             const placeProfiles = state.profiles.filter((p) => Number(p.barangay_id) === Number(place.id));
             const leaders = getFolderLeadersOrdered(placeProfiles);
-            const cardLeader = getFolderLeaderSummary(placeProfiles, 'Unassigned');
+            const cardLeader = getFolderLeaderSummary(placeProfiles, 'Unassigned Leader');
             const membersOnly = placeProfiles.filter((p) => (p.designation || '').toLowerCase() !== 'leader');
             const memberCount = membersOnly.length;
             const isActive = activePlace && Number(place.id) === Number(activePlace.id);
