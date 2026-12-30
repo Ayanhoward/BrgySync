@@ -197,7 +197,7 @@ function navClass(bool $active): string {
       cursor: pointer;
     }
     .bs-btn-secondary:hover { background: #edf6f0; }
-    #searchDropdown, #previewFolderList, #exportPreviewList {
+    #searchDropdown, #previewFolderList, #exportPreviewList, #unassignedAssignList {
       -webkit-overflow-scrolling: touch;
     }
     #activeFolderCard, #kpiCarouselViewport {
@@ -697,6 +697,35 @@ function navClass(bool $active): string {
       </div>
     </div>
 
+    <div id="unassignedAssignModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div class="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-900/15 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3.5 bg-[#dcebe2] border-b border-emerald-900/10">
+          <div>
+            <h3 class="text-sm font-bold text-[#0f3d26]">Assign Residents · Unassigned Leader</h3>
+            <p id="unassignedAssignMeta" class="text-[11px] text-slate-600">Select residents in this barangay</p>
+          </div>
+          <button type="button" id="closeUnassignedModalBtn" class="h-8 w-8 rounded-lg bg-white/85 hover:bg-white text-slate-700 text-sm font-bold cursor-pointer">×</button>
+        </div>
+
+        <form id="unassignedAssignForm" class="p-4 space-y-3 text-sm">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-slate-700">Checked = under Unassigned Leader</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="unassignedSelectAllBtn" class="font-semibold text-[#0f5132] hover:underline cursor-pointer">Select All</button>
+              <button type="button" id="unassignedClearAllBtn" class="font-semibold text-slate-600 hover:underline cursor-pointer">Clear</button>
+            </div>
+          </div>
+
+          <div id="unassignedAssignList" class="max-h-64 overflow-y-auto rounded-xl border border-emerald-900/15 divide-y divide-emerald-900/10"></div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="cancelUnassignedModalBtn" class="bs-btn-secondary !min-h-[38px] !px-3.5 !py-2 !text-xs">Cancel</button>
+            <button type="submit" id="saveUnassignedAssignBtn" class="bs-btn-primary !min-h-[38px] !px-4 !py-2 !text-xs">Save Assignments</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <div id="bulkImportModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-0 sm:p-4">
       <div class="w-full max-w-2xl rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-900/15 shadow-2xl overflow-hidden">
         <div class="flex items-center justify-between px-4 py-3.5 bg-[#dcebe2] border-b border-emerald-900/10">
@@ -882,19 +911,22 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
     function getLeaderKey(profile, folderRows = []) {
       const attributed = String(profile?.listed_by_leader || '').trim().replace(/\s+/g, ' ');
+      const isLeaderRow = (profile?.designation || '').toLowerCase() === 'leader';
+      const activeLeaders = getFolderLeadersOrdered(folderRows);
+
       if (!attributed || normLeaderName(attributed) === 'unassigned leader') {
+        if (isLeaderRow) {
+          const selfName = String(profile?.full_name || '').trim().replace(/\s+/g, ' ');
+          const selfMatch = matchLeaderInFolder(selfName, activeLeaders);
+          if (selfMatch) return selfMatch;
+        }
         return 'Unassigned Leader';
       }
 
-      const activeLeaders = getFolderLeadersOrdered(folderRows);
       const match = matchLeaderInFolder(attributed, activeLeaders);
       if (match) return match;
 
-      if ((profile?.designation || '').toLowerCase() === 'leader') {
-        return String(profile.full_name || '').trim().replace(/\s+/g, ' ') || attributed;
-      }
-
-      return `${attributed} (Former Leader)`;
+      return 'Unassigned Leader';
     }
 
     function getFolderLeaderSummary(rows, fallback = 'Unassigned') {
@@ -1126,6 +1158,12 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const editForm = document.getElementById('editProfileForm');
       const editLeaderSelect = document.getElementById('edit_leader');
 
+      const unassignedModal = document.getElementById('unassignedAssignModal');
+      const unassignedForm = document.getElementById('unassignedAssignForm');
+      const unassignedList = document.getElementById('unassignedAssignList');
+      const unassignedMeta = document.getElementById('unassignedAssignMeta');
+      let unassignedBarangayId = null;
+
       const bulkModal = document.getElementById('bulkImportModal');
       const bulkForm = document.getElementById('bulkImportForm');
       const bulkSelect = document.getElementById('bulkBarangaySelect');
@@ -1191,6 +1229,99 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           showToast(err.message, true);
         } finally {
           saveBtn.disabled = false;
+        }
+      });
+
+      function closeUnassignedModal() {
+        unassignedModal?.classList.add('hidden');
+        unassignedBarangayId = null;
+      }
+
+      function openUnassignedAssignModal(barangayId) {
+        const brgyId = Number(barangayId);
+        const place = state.places.find((p) => Number(p.id) === brgyId);
+        const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === brgyId);
+
+        unassignedBarangayId = brgyId;
+        if (unassignedMeta) {
+          unassignedMeta.textContent = `${place?.name || 'Barangay'} · ${folderRows.length} resident(s)`;
+        }
+
+        unassignedList.innerHTML = folderRows.map((p) => {
+          const checked = getLeaderKey(p, folderRows) === 'Unassigned Leader';
+          return `
+            <label class="flex items-center justify-between gap-3 px-3 py-2 bg-white hover:bg-[#f7faf8] cursor-pointer">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" data-unassigned-id="${p.id}" ${checked ? 'checked' : ''} class="rounded border-emerald-300 text-[#0f5132]" />
+                <span class="truncate font-medium text-slate-900">${escapeHtml(p.full_name)}</span>
+              </span>
+              <span class="shrink-0 text-[11px] text-slate-500">${escapeHtml(p.designation || 'Member')}</span>
+            </label>
+          `;
+        }).join('') || '<p class="p-3 text-xs text-slate-500">No residents in this barangay.</p>';
+
+        unassignedModal?.classList.remove('hidden');
+      }
+
+      document.getElementById('closeUnassignedModalBtn')?.addEventListener('click', closeUnassignedModal);
+      document.getElementById('cancelUnassignedModalBtn')?.addEventListener('click', closeUnassignedModal);
+      unassignedModal?.addEventListener('click', (e) => { if (e.target === unassignedModal) closeUnassignedModal(); });
+      document.getElementById('unassignedSelectAllBtn')?.addEventListener('click', () => {
+        unassignedList?.querySelectorAll('[data-unassigned-id]').forEach((cb) => { cb.checked = true; });
+      });
+      document.getElementById('unassignedClearAllBtn')?.addEventListener('click', () => {
+        unassignedList?.querySelectorAll('[data-unassigned-id]').forEach((cb) => { cb.checked = false; });
+      });
+
+      unassignedForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!unassignedBarangayId) return;
+        const btn = document.getElementById('saveUnassignedAssignBtn');
+        const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === unassignedBarangayId);
+        const leaders = getFolderLeadersOrdered(folderRows);
+        const checkedIds = new Set(
+          Array.from(unassignedList.querySelectorAll('[data-unassigned-id]:checked')).map((cb) => Number(cb.dataset.unassignedId))
+        );
+
+        const updates = [];
+        for (const p of folderRows) {
+          const currentlyUnassigned = getLeaderKey(p, folderRows) === 'Unassigned Leader';
+          const wantUnassigned = checkedIds.has(Number(p.id));
+          if (currentlyUnassigned === wantUnassigned) continue;
+
+          const nextLeader = wantUnassigned
+            ? 'Unassigned Leader'
+            : ((p.designation || '').toLowerCase() === 'leader' ? p.full_name : (leaders[0] || ''));
+
+          updates.push({ profile: p, nextLeader });
+        }
+
+        if (!updates.length) {
+          closeUnassignedModal();
+          return;
+        }
+
+        btn.disabled = true;
+        try {
+          for (const { profile, nextLeader } of updates) {
+            await apiPost('api/update_profile.php', {
+              id: Number(profile.id),
+              full_name: profile.full_name,
+              designation: profile.designation || 'Member',
+              listed_by_leader: nextLeader,
+              sex: profile.sex || '',
+              birth_date: profile.birth_date || '',
+              purok: profile.purok || '',
+            }, CSRF_TOKEN);
+            profile.listed_by_leader = nextLeader;
+          }
+          closeUnassignedModal();
+          renderAll();
+          showToast(`Updated ${updates.length} resident assignment(s).`);
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          btn.disabled = false;
         }
       });
 
@@ -1471,25 +1602,23 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(profile.barangay_id));
         const leaders = getFolderLeadersOrdered(folderRows);
         const currentLeader = String(profile.listed_by_leader || '').trim();
-        const options = [...leaders];
-        if (currentLeader && !options.some((l) => normLeaderName(l) === normLeaderName(currentLeader))) {
-          options.push(currentLeader);
-        }
 
         editLeaderSelect.innerHTML = [
-          '<option value="">Unassigned Leader</option>',
-          ...options.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`),
+          '<option value="Unassigned Leader">Unassigned Leader</option>',
+          ...leaders.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`),
         ].join('');
 
-        const matchedOpt = options.find((l) => normLeaderName(l) === normLeaderName(currentLeader))
-          || matchLeaderInFolder(currentLeader, options)
-          || currentLeader;
+        const matchedLeader = matchLeaderInFolder(currentLeader, leaders);
+        const selfMatch = (profile.designation || '').toLowerCase() === 'leader'
+          ? matchLeaderInFolder(profile.full_name || '', leaders)
+          : '';
+        const isUnassigned = (!currentLeader || normLeaderName(currentLeader) === 'unassigned leader' || !matchedLeader) && !selfMatch;
 
         document.getElementById('edit_id').value = String(profile.id);
         document.getElementById('edit_full_name').value = profile.full_name || '';
         document.getElementById('edit_designation').value = profile.designation || 'Member';
         document.getElementById('edit_sex').value = profile.sex || '';
-        editLeaderSelect.value = matchedOpt;
+        editLeaderSelect.value = isUnassigned ? 'Unassigned Leader' : (matchedLeader || selfMatch);
         document.getElementById('edit_birth_date').value = profile.birth_date || '';
         document.getElementById('edit_purok').value = profile.purok || '';
         editModal.classList.remove('hidden');
@@ -1781,6 +1910,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         if (e.key !== 'Escape') return;
         closeFolderPreview();
         closeEditProfileModal();
+        closeUnassignedModal();
         bulkModal?.classList.add('hidden');
         exportModal?.classList.add('hidden');
         searchDropdown?.classList.add('hidden');
@@ -1942,18 +2072,23 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         });
 
         const groupKeys = Array.from(grouped.keys());
-        const activeFilter = state.leaderFilter && (state.leaderFilter === 'all' || grouped.has(state.leaderFilter))
+        const hasNamedLeaders = leaderNames.length > 0;
+        const filterGroupKeys = hasNamedLeaders
+          ? groupKeys.filter((k) => normLeaderName(k) !== 'unassigned leader')
+          : groupKeys;
+
+        const activeFilter = state.leaderFilter && (state.leaderFilter === 'all' || filterGroupKeys.includes(state.leaderFilter))
           ? state.leaderFilter
           : 'all';
 
-        const visibleLeaders = activeFilter === 'all' ? groupKeys : [activeFilter];
+        const visibleLeaders = activeFilter === 'all' ? filterGroupKeys : [activeFilter];
         const folderLeaderSummary = getFolderLeaderSummary(allInPlace, 'Unassigned');
 
-        const filterButtonsHtml = groupKeys.length > 1
+        const filterButtonsHtml = filterGroupKeys.length > 1
           ? `
             <div class="no-print flex flex-wrap items-center gap-1.5 px-3.5 sm:px-4 py-2.5 bg-[#f7faf8] border-b border-emerald-900/10">
               <button type="button" data-leader-filter="all" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular-nums cursor-pointer ${activeFilter === 'all' ? 'bg-[#0f5132] text-white' : 'bg-white border border-emerald-900/15 text-[#0f3d26]'}">All Leaders (${membersOnly.length})</button>
-              ${groupKeys.map((leaderName) => {
+              ${filterGroupKeys.map((leaderName) => {
                 const rows = grouped.get(leaderName) || [];
                 const count = rows.length;
                 const active = activeFilter === leaderName;
@@ -1966,12 +2101,18 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const leaderSectionsHtml = visibleLeaders.length
           ? visibleLeaders.map((leaderName) => {
               const rows = orderGroupRows(grouped.get(leaderName) || []);
+              const isUnassignedGroup = normLeaderName(leaderName) === 'unassigned leader';
+              const groupEditBtn = isUnassignedGroup
+                ? `<button type="button" data-edit-unassigned="${place.id}" class="no-print text-xs font-semibold text-[#0f5132] underline hover:text-[#0b3d26] cursor-pointer">Edit</button>`
+                : '';
+
               return `
                 <div class="border-t border-emerald-900/10 first:border-t-0">
                   <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#f4f9f6]">
                     <div class="flex items-center gap-2 flex-wrap">
                       <span class="rounded-md bg-[#0f5132] px-2.5 py-0.5 text-xs font-semibold text-white">Leader: ${escapeHtml(leaderName)}</span>
                       <span class="text-xs font-semibold text-slate-600 tabular-nums">${rows.length} record(s)</span>
+                      ${groupEditBtn}
                     </div>
                   </div>
                   <div class="md:hidden divide-y divide-emerald-900/10">${renderProfileRows(rows, true, allInPlace)}</div>
@@ -2085,6 +2226,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           btn.addEventListener('click', () => openEditProfileModal(Number(btn.getAttribute('data-edit-id'))));
         });
 
+        details.querySelectorAll('[data-edit-unassigned]').forEach((btn) => {
+          btn.addEventListener('click', () => openUnassignedAssignModal(Number(btn.getAttribute('data-edit-unassigned'))));
+        });
+
         details.querySelectorAll('[data-delete-id]').forEach((btn) => {
           btn.addEventListener('click', () => deleteProfile(Number(btn.getAttribute('data-delete-id'))));
         });
@@ -2118,6 +2263,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         if (e.key === 'Escape') {
           searchDropdown?.classList.add('hidden');
           closeEditProfileModal();
+          closeUnassignedModal();
         }
       });
 
