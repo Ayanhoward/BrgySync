@@ -881,16 +881,20 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
     }
 
     function getLeaderKey(profile, folderRows = []) {
-      if ((profile?.designation || '').toLowerCase() === 'leader') {
-        return String(profile.full_name || '').trim().replace(/\s+/g, ' ') || 'Unassigned Leader';
-      }
       const attributed = String(profile?.listed_by_leader || '').trim().replace(/\s+/g, ' ');
-      if (!attributed) return 'Unassigned Leader';
-
       const activeLeaders = getFolderLeadersOrdered(folderRows);
+
+      if ((profile?.designation || '').toLowerCase() === 'leader') {
+        const selfName = String(profile.full_name || '').trim().replace(/\s+/g, ' ') || 'Unassigned Leader';
+        if (!attributed) return selfName;
+        const match = matchLeaderInFolder(attributed, activeLeaders);
+        return match || selfName;
+      }
+
+      if (!attributed) return 'Unassigned Leader';
       const match = matchLeaderInFolder(attributed, activeLeaders);
       return match || `${attributed} (Former Leader)`;
-    }
+    } 
 
     function getFolderLeaderSummary(rows, fallback = 'Unassigned') {
       const leaders = getFolderLeadersOrdered(rows);
