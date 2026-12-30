@@ -949,25 +949,26 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const activeLeaders = getFolderLeadersOrdered(folderRows);
       if (!activeLeaders.length) return 'Unassigned Leader';
 
-      const attributed = String(profile?.listed_by_leader || '').trim().replace(/\s+/g, ' ');
       const isLeaderRow = (profile?.designation || '').toLowerCase() === 'leader';
+      if (isLeaderRow) {
+        const selfName = String(profile?.full_name || '').trim().replace(/\s+/g, ' ');
+        const selfMatch = matchLeaderInFolder(selfName, activeLeaders);
+        if (selfMatch) return selfMatch;
+        if (selfName) return selfName;
+      }
 
+      const attributed = String(profile?.listed_by_leader || '').trim().replace(/\s+/g, ' ');
       if (attributed && normLeaderName(attributed) !== 'unassigned leader') {
         const match = matchLeaderInFolder(attributed, activeLeaders);
         if (match) return match;
-        if (isLeaderRow) {
-          const selfName = String(profile?.full_name || '').trim().replace(/\s+/g, ' ');
-          return matchLeaderInFolder(selfName, activeLeaders) || selfName || getPrimaryFolderLeader(folderRows);
-        }
-        return getPrimaryFolderLeader(folderRows);
+        return attributed;
       }
 
-      if (isLeaderRow) {
-        const selfName = String(profile?.full_name || '').trim().replace(/\s+/g, ' ');
-        return matchLeaderInFolder(selfName, activeLeaders) || selfName || getPrimaryFolderLeader(folderRows);
+      if (normLeaderName(attributed) === 'unassigned leader') {
+        return 'Unassigned Leader';
       }
 
-      return getPrimaryFolderLeader(folderRows);
+      return getPrimaryFolderLeader(folderRows) || 'Unassigned Leader';
     }
 
     function getFolderLeaderSummary(rows, fallback = 'Unassigned Leader') {
@@ -1516,6 +1517,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           searchDropdown.querySelectorAll('[data-history-term]').forEach((btn) => {
             btn.addEventListener('click', () => {
               searchInput.value = btn.getAttribute('data-history-term') || '';
+              state.leaderFilter = 'all';
               renderSearchDropdown();
             });
           });
@@ -2351,7 +2353,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       }
 
       searchInput?.addEventListener('focus', renderSearchDropdown);
-      searchInput?.addEventListener('input', debounce(renderSearchDropdown, 160));
+      searchInput?.addEventListener('input', debounce(() => {
+        state.leaderFilter = 'all';
+        renderSearchDropdown();
+      }, 160));
       searchInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           searchDropdown?.classList.add('hidden');
