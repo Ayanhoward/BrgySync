@@ -401,6 +401,13 @@ function navClass(bool $active): string {
             </button>
             <button
               type="button"
+              id="openBulkImportBtn"
+              class="min-h-[42px] rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#0f3d26] transition cursor-pointer"
+            >
+              Import Under Leader
+            </button>
+            <button
+              type="button"
               id="exportCsvBtn"
               class="min-h-[42px] rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#0f3d26] transition cursor-pointer"
             >
@@ -624,11 +631,14 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
     </div>
   <?php endif; ?>
 
+  <script src="assets/brgysync.js"></script>
   <script>
     const CURRENT_PAGE = <?= json_encode($page, JSON_UNESCAPED_SLASHES) ?>;
     const CSRF_TOKEN = <?= json_encode($csrfToken, JSON_UNESCAPED_SLASHES) ?>;
     const HISTORY_KEY = 'brgysync_search_history_v1';
     const ACTIVE_FOLDER_KEY = 'brgysync_active_folder_id_v1';
+
+    const { escapeHtml, normalizeLeaderKey, showToast, apiPost, debounce } = window.BrgySync;
 
     let initialActiveId = <?= json_encode((int)$activeId) ?>;
     const requestedFolderId = <?= json_encode($requestedFolderId) ?>;
@@ -654,11 +664,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
     let kpiSlide = 0;
 
     function normLeaderName(v) {
-      return String(v ?? '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim()
-        .replace(/\s+/g, ' ');
+      return normalizeLeaderKey(v);
     }
 
     function getFolderLeadersOrdered(rows) {
@@ -938,15 +944,6 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const bulkNearDup = document.getElementById('bulkAllowNearDup');
       const bulkDupBox = document.getElementById('bulkDuplicatesBox');
 
-      function escapeHtml(value) {
-        return String(value ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
       function normalizeText(value) {
         return String(value ?? '')
           .toLowerCase()
@@ -1174,19 +1171,6 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         });
       }
 
-      function showToast(message, isError = false) {
-        const banner = document.getElementById('toastBanner');
-        banner.className = `no-print rounded-xl border border-l-4 px-4 py-3 text-sm font-medium ${
-          isError
-            ? 'bg-rose-50 border-rose-200 border-l-rose-600 text-rose-900'
-            : 'bg-emerald-50 border-emerald-200 border-l-[#0f5132] text-[#0f3d26]'
-        }`;
-        banner.textContent = message;
-        banner.classList.remove('hidden');
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => banner.classList.add('hidden'), 4000);
-      }
-
       function openFolderPreview(placeId) {
         const targetId = Number(placeId);
         const place = state.places.find((p) => Number(p.id) === targetId);
@@ -1301,6 +1285,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       bulkForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const submitBtn = document.getElementById('submitBulkImportBtn');
+        const targetBarangayId = Number(bulkSelect.value || state.activePlaceId || 0);
         const brgyName = bulkSelect.options[bulkSelect.selectedIndex]?.text || '';
         const leaderName = bulkBatchLeaderInput.value.trim();
         const allowNear = bulkNearDup.checked;
@@ -1310,14 +1295,20 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         bulkDupBox.innerHTML = '';
 
         try {
-          let res;
+          let data;
           if (bulkFile.files && bulkFile.files.length > 0) {
             const fd = new FormData();
             fd.append('csrf_token', CSRF_TOKEN);
             fd.append('batch_leader', leaderName);
             fd.append('allow_near_duplicate', allowNear ? '1' : '0');
             fd.append('import_file', bulkFile.files[0]);
-            res = await fetch('api/bulk_import_profiles.php', { method: 'POST', body: fd });
+            const res = await fetch('api/bulk_import_profiles.php', {
+              method: 'POST',
+              headers: { 'X-CSRF-Token': CSRF_TOKEN },
+              body: fd,
+            });
+            data = await res.json().catch(() => ({}));
+            if (!res.ok || data.ok === false) throw new Error(data.error || 'Import failed.');
           } else {
             const lines = bulkTextarea.value
               .split(/\r?\n/)
@@ -1330,20 +1321,12 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
                 return row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
               });
             if (!lines.length) throw new Error('Paste at least one resident row or choose a file.');
-            res = await fetch('api/bulk_import_profiles.php', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                csrf_token: CSRF_TOKEN,
-                batch_leader: leaderName,
-                allow_near_duplicate: allowNear,
-                raw_rows: lines.join('\n'),
-              }),
-            });
+            data = await apiPost('api/bulk_import_profiles.php', {
+              batch_leader: leaderName,
+              allow_near_duplicate: allowNear,
+              raw_rows: lines.join('\n'),
+            }, CSRF_TOKEN);
           }
-
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.ok === false) throw new Error(data.error || 'Import failed.');
 
           const dups = Array.isArray(data.duplicates) ? data.duplicates : [];
           if (dups.length) {
@@ -1361,10 +1344,29 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
             bulkDupBox.classList.remove('hidden');
           }
 
-          showToast(`Imported ${data.imported_count || 0}, skipped ${data.skipped_count || 0}.`);
-          if ((data.imported_count || 0) > 0) {
-            setTimeout(() => window.location.reload(), 900);
+          const imported = Array.isArray(data.imported) ? data.imported : [];
+          imported.forEach((row) => {
+            state.profiles.push({
+              id: Number(row.id || Date.now() + Math.random()),
+              barangay_id: Number(row.barangay_id || targetBarangayId),
+              full_name: String(row.full_name || ''),
+              designation: String(row.designation || 'Member'),
+              listed_by_leader: String(row.listed_by_leader || leaderName),
+              sex: String(row.sex || ''),
+              birth_date: String(row.birth_date || ''),
+              purok: String(row.purok || ''),
+            });
+          });
+
+          if (imported.length > 0) {
+            state.activePlaceId = targetBarangayId;
+            persistActiveFolder();
+            bulkTextarea.value = '';
+            bulkFile.value = '';
+            renderAll();
           }
+
+          showToast(`Imported ${data.imported_count || 0}, skipped ${data.skipped_count || 0}.`);
         } catch (err) {
           showToast(err.message, true);
         } finally {
@@ -1623,21 +1625,11 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           sex: document.getElementById('edit_sex').value,
           birth_date: document.getElementById('edit_birth_date').value,
           purok: document.getElementById('edit_purok').value.trim(),
-          csrf_token: CSRF_TOKEN,
         };
 
         saveBtn.disabled = true;
         try {
-          const res = await fetch('api/update_profile.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.ok === false) {
-            throw new Error(data.error || 'Failed to update record.');
-          }
-
+          await apiPost('api/update_profile.php', payload, CSRF_TOKEN);
           const idx = state.profiles.findIndex((p) => Number(p.id) === Number(payload.id));
           if (idx !== -1) {
             state.profiles[idx] = {
@@ -1665,15 +1657,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       async function deleteProfile(id) {
         if (!confirm('Remove this resident record from the folder?')) return;
         try {
-          const res = await fetch('api/delete_profile.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id, csrf_token: CSRF_TOKEN }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.ok === false) {
-            throw new Error(data.error || 'Failed to delete record.');
-          }
+          await apiPost('api/delete_profile.php', { id }, CSRF_TOKEN);
           state.profiles = state.profiles.filter((p) => Number(p.id) !== Number(id));
           if (Number(state.highlightedProfileId) === Number(id)) {
             state.highlightedProfileId = null;
@@ -1686,7 +1670,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       }
 
       searchInput?.addEventListener('focus', renderSearchDropdown);
-      searchInput?.addEventListener('input', renderSearchDropdown);
+      searchInput?.addEventListener('input', debounce(renderSearchDropdown, 160));
       searchInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           searchDropdown?.classList.add('hidden');

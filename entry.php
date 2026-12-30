@@ -227,7 +227,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
       <div class="flex flex-wrap items-start justify-between gap-2 border-b border-emerald-900/10 pb-3.5">
         <div>
           <h2 class="text-base font-bold tracking-tight text-[#0f3d26]">Register Barangay / Place</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Add a single locality folder or paste a numbered list to auto-import immediately.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Add a single locality folder or paste a numbered list to import.</p>
         </div>
         <span class="text-[11px] font-semibold text-slate-500 tabular-nums"><?= count($barangays) ?> folders</span>
       </div>
@@ -251,22 +251,28 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
       <form id="bulkPlaceForm" class="section-band rounded-xl p-4 space-y-2.5 max-w-2xl">
         <div class="flex items-center justify-between gap-2">
           <label for="bulkPlaceInput" class="block text-xs font-semibold text-[#0f3d26]">
-            Bulk Paste Barangays (auto-imports on paste)
+            Bulk Paste Barangays
           </label>
           <span id="bulkImportStatus" class="text-[11px] font-semibold text-[#0f5132] tabular-nums"></span>
         </div>
         <textarea
           id="bulkPlaceInput"
           rows="4"
-          placeholder="Paste 1. Amaga, 2. Bahi... to import automatically"
+          placeholder="Paste 1. Amaga, 2. Bahi..."
           class="civic-input w-full rounded-lg px-3.5 py-2.5 text-sm"
         ></textarea>
-        <button
-          type="submit"
-          class="rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
-        >
-          Import All Barangays
-        </button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="autoImportPlacesOnPaste" class="rounded border-emerald-300 text-[#0f5132]" />
+            <span>Auto-import on paste</span>
+          </label>
+          <button
+            type="submit"
+            class="rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
+          >
+            Import All Barangays
+          </button>
+        </div>
       </form>
     </section>
 
@@ -463,10 +469,16 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         ></textarea>
         <div id="entryBulkDuplicatesBox" class="hidden max-h-52 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/80 divide-y divide-rose-100 text-xs"></div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#0f5132]" />
-            <span>Allow near-duplicates (same first & last name)</span>
-          </label>
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" id="bulkAllowNearDup" class="rounded border-emerald-300 text-[#0f5132]" />
+              <span>Allow near-duplicates</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" id="autoImportOnPaste" class="rounded border-emerald-300 text-[#0f5132]" />
+              <span>Auto-import on paste</span>
+            </label>
+          </div>
           <button
             type="submit"
             class="rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer shadow-xs"
@@ -478,6 +490,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     </section>
   </main>
 
+  <script src="assets/brgysync.js"></script>
   <script>
     const CSRF_TOKEN = <?= json_encode($csrfToken, JSON_UNESCAPED_SLASHES) ?>;
     let places = <?= json_encode($barangays, JSON_UNESCAPED_SLASHES) ?>;
@@ -485,73 +498,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     const leadersByBarangay = <?= json_encode($leadersByBarangay, JSON_UNESCAPED_SLASHES) ?>;
     const EXISTING_NAMES = <?= json_encode($existingNames, JSON_UNESCAPED_SLASHES) ?>;
 
-    function escapeHtml(value) {
-        return String(value ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-    function normalizeName(v) {
-      return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    }
-
-    function normalizeLeaderKey(v) {
-      return String(v ?? '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim()
-        .replace(/\s+/g, ' ');
-    }
-
-    function tokenizeName(v) {
-      return String(v || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .split(/\s+/)
-        .filter(Boolean);
-    }
-
-    function nameSignature(v) {
-      const tokens = tokenizeName(v);
-      if (!tokens.length) return '';
-      if (tokens.length === 1) return tokens[0];
-      return `${tokens[0]}|${tokens[tokens.length - 1]}`;
-    }
-
-    function showToast(message, isError = false, durationMs = 5500) {
-      const banner = document.getElementById('toastBanner');
-      const card = document.getElementById('toastCard');
-      const heading = document.getElementById('toastHeading');
-      const msgEl = document.getElementById('toastMessage');
-      if (!banner || !card || !msgEl) return;
-
-      const text = String(message || '');
-      const isDuplicate = isError && /duplicate/i.test(text);
-
-      if (heading) {
-        heading.textContent = isDuplicate ? 'Duplicate Blocked' : isError ? 'Notice' : 'Saved';
-      }
-      msgEl.textContent = text;
-
-      card.className = `pointer-events-auto w-full max-w-xl rounded-2xl border px-5 py-4 shadow-2xl backdrop-blur-md transition-all duration-200 flex items-start justify-between gap-4 border-l-4 ${
-        isDuplicate
-          ? 'bg-rose-50/95 border-rose-200 border-l-rose-600 text-rose-950'
-          : isError
-            ? 'bg-amber-50/95 border-amber-200 border-l-amber-600 text-amber-950'
-            : 'bg-emerald-50/95 border-emerald-200 border-l-[#0f5132] text-[#0f3d26]'
-      }`;
-      banner.classList.remove('hidden');
-
-      clearTimeout(showToast._t);
-      if (durationMs > 0) {
-        showToast._t = setTimeout(() => {
-          banner.classList.add('hidden');
-        }, durationMs);
-      }
-    }
+    const { escapeHtml, normalizeName, normalizeLeaderKey, tokenizeName, nameSignature, showToast, apiPost } = window.BrgySync;
 
     document.getElementById('toastCloseBtn')?.addEventListener('click', () => {
       document.getElementById('toastBanner')?.classList.add('hidden');
@@ -598,27 +545,22 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       const canonical = resolveCanonicalLeader(bId, currentValue);
       const currentKey = normalizeLeaderKey(canonical);
 
-      leaderSelect.innerHTML = [
+      const optionsHtml = [
         '<option value="">Select leader for this barangay</option>',
         ...list.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`),
       ].join('');
 
+      leaderSelect.innerHTML = optionsHtml;
       const matched = list.find((n) => normalizeLeaderKey(n) === currentKey);
       leaderSelect.value = matched || '';
-      if (matched) {
-        listedByLeaderInput.value = matched;
-      }
+      if (matched) listedByLeaderInput.value = matched;
 
-      bulkLeaderSelect.innerHTML = [
-        '<option value="">Select leader for this barangay</option>',
-        ...list.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`),
-      ].join('');
+      bulkLeaderSelect.innerHTML = optionsHtml;
       bulkLeaderSelect.value = matched || '';
     }
 
     function syncDesignationLeaderState() {
-      const isLeader = designationSelect.value === 'Leader';
-      if (isLeader) {
+      if (designationSelect.value === 'Leader') {
         listedByLeaderInput.classList.remove('hidden');
         if (!listedByLeaderInput.value.trim() && fullNameInput.value.trim()) {
           listedByLeaderInput.placeholder = `Leader: ${fullNameInput.value.trim()}`;
@@ -644,9 +586,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
     toggleCustomLeaderBtn.addEventListener('click', () => {
       const nowHidden = listedByLeaderInput.classList.toggle('hidden');
-      if (!nowHidden) {
-        listedByLeaderInput.focus();
-      }
+      if (!nowHidden) listedByLeaderInput.focus();
     });
 
     leaderSelect.addEventListener('change', () => {
@@ -720,28 +660,13 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       syncDesignationLeaderState();
     });
 
-    async function apiRequest(url, payload) {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, csrf_token: CSRF_TOKEN }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) {
-        const err = new Error(data.alert || data.error || 'Request failed.');
-        err.code = data.code || '';
-        throw err;
-      }
-      return data;
-    }
-
     document.getElementById('addPlaceForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = document.getElementById('newPlaceName');
       const name = input.value.trim();
       if (!name) return;
       try {
-        const data = await apiRequest('api/add_barangay.php', { name });
+        const data = await apiPost('api/add_barangay.php', { name }, CSRF_TOKEN);
         const created = data.barangay || { id: data.id, name };
         places.push(created);
         places.sort((a, b) => a.name.localeCompare(b.name));
@@ -768,7 +693,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       bulkImportStatus.textContent = 'Importing...';
 
       try {
-        const data = await apiRequest('api/bulk_add_barangays.php', { raw_list: cleaned });
+        const data = await apiPost('api/bulk_add_barangays.php', { raw_list: cleaned }, CSRF_TOKEN);
         const added = Array.isArray(data.added) ? data.added : [];
         const skipped = Array.isArray(data.skipped) ? data.skipped : [];
 
@@ -778,9 +703,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
           }
         });
         places.sort((a, b) => a.name.localeCompare(b.name));
-        if (added.length > 0) {
-          selectedPlaceId = Number(added[0].id);
-        }
+        if (added.length > 0) selectedPlaceId = Number(added[0].id);
 
         bulkPlaceInput.value = '';
         renderSelect();
@@ -795,11 +718,12 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     }
 
     bulkPlaceInput.addEventListener('paste', (e) => {
+      if (!document.getElementById('autoImportPlacesOnPaste')?.checked) return;
       const pastedText = (e.clipboardData || window.clipboardData)?.getData('text') || '';
       clearTimeout(bulkTimer);
       bulkTimer = setTimeout(() => {
         runBulkBarangayImport(pastedText || bulkPlaceInput.value);
-      }, 120);
+      }, 150);
     });
 
     bulkPlaceForm.addEventListener('submit', async (e) => {
@@ -815,9 +739,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
       const fullNameVal = fullNameInput.value.trim().replace(/\s+/g, ' ');
       const typedLeader = listedByLeaderInput.value.trim().replace(/\s+/g, ' ');
       const selectedLeader = leaderSelect.value.trim().replace(/\s+/g, ' ');
-      const rawLeader = desigVal === 'Leader'
-        ? fullNameVal
-        : (typedLeader || selectedLeader);
+      const rawLeader = desigVal === 'Leader' ? fullNameVal : (typedLeader || selectedLeader);
       const chosenLeader = resolveCanonicalLeader(bId, rawLeader);
 
       if (desigVal !== 'Leader' && !chosenLeader) {
@@ -836,8 +758,9 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         purok: document.getElementById('purokInput').value.trim(),
         allow_near_duplicate: allowNearDuplicateCheckbox.checked,
       };
+
       try {
-        await apiRequest('api/add_profile.php', payload);
+        await apiPost('api/add_profile.php', payload, CSRF_TOKEN);
         if (!EXISTING_NAMES.some((n) => normalizeName(n) === normalizeName(payload.full_name))) {
           EXISTING_NAMES.push(payload.full_name);
           EXISTING_NAMES.sort((a, b) => a.localeCompare(b));
@@ -859,9 +782,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
         renderLeaderChoices(keepLeader);
         showToast(`${desigVal} saved under ${keepLeader}. Click "Barangays" to view it.`);
       } catch (err) {
-        if (err.code === 'NEAR_DUPLICATE') {
-          nearDuplicateWrap.classList.remove('hidden');
-        }
+        if (err.code === 'NEAR_DUPLICATE') nearDuplicateWrap.classList.remove('hidden');
         showToast(err.message, true);
       }
     });
@@ -938,11 +859,11 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
       try {
         const leaderName = getBulkLeaderValue();
-        const data = await apiRequest('api/bulk_import_profiles.php', {
+        const data = await apiPost('api/bulk_import_profiles.php', {
           raw_rows: text,
           batch_leader: leaderName,
           allow_near_duplicate: bulkAllowNearDup.checked,
-        });
+        }, CSRF_TOKEN);
         bulkProfilesInput.value = '';
         applyImportResult(data);
       } catch (err) {
@@ -970,6 +891,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
 
         const res = await fetch('api/bulk_import_profiles.php', {
           method: 'POST',
+          headers: { 'X-CSRF-Token': CSRF_TOKEN },
           body: formData,
         });
         const data = await res.json().catch(() => ({}));
@@ -991,6 +913,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
     bulkProfilesFile.addEventListener('change', runBulkProfilesFileUpload);
 
     bulkProfilesInput.addEventListener('paste', (e) => {
+      if (!document.getElementById('autoImportOnPaste')?.checked) return;
       const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
       clearTimeout(rowsPasteTimer);
       rowsPasteTimer = setTimeout(() => {
