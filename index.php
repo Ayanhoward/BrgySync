@@ -895,7 +895,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       }
 
       return `${attributed} (Former Leader)`;
-    } 
+    }
 
     function getFolderLeaderSummary(rows, fallback = 'Unassigned') {
       const leaders = getFolderLeadersOrdered(rows);
@@ -1148,51 +1148,51 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const downloadExportCsvBtn = document.getElementById('downloadExportCsvBtn');
 
       editForm?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const saveBtn = document.getElementById('saveEditBtn');
-  const designationVal = document.getElementById('edit_designation').value;
-  const fullNameVal = document.getElementById('edit_full_name').value.trim();
-  const rawLeader = (editLeaderSelect.value || '').trim();
-  const chosenLeader = designationVal === 'Leader'
-    ? (normLeaderName(rawLeader) === 'unassigned leader' ? 'Unassigned Leader' : (rawLeader || fullNameVal))
-    : rawLeader;
+        e.preventDefault();
+        const saveBtn = document.getElementById('saveEditBtn');
+        const designationVal = document.getElementById('edit_designation').value;
+        const fullNameVal = document.getElementById('edit_full_name').value.trim();
+        const rawLeader = (editLeaderSelect.value || '').trim();
+        const chosenLeader = designationVal === 'Leader'
+          ? (normLeaderName(rawLeader) === 'unassigned leader' ? 'Unassigned Leader' : (rawLeader || fullNameVal))
+          : rawLeader;
 
-  const payload = {
-    id: Number(document.getElementById('edit_id').value),
-    full_name: fullNameVal,
-    designation: designationVal,
-    listed_by_leader: chosenLeader,
-    sex: document.getElementById('edit_sex').value,
-    birth_date: document.getElementById('edit_birth_date').value,
-    purok: document.getElementById('edit_purok').value.trim(),
-  };
+        const payload = {
+          id: Number(document.getElementById('edit_id').value),
+          full_name: fullNameVal,
+          designation: designationVal,
+          listed_by_leader: chosenLeader,
+          sex: document.getElementById('edit_sex').value,
+          birth_date: document.getElementById('edit_birth_date').value,
+          purok: document.getElementById('edit_purok').value.trim(),
+        };
 
-  saveBtn.disabled = true;
-  try {
-    await apiPost('api/update_profile.php', payload, CSRF_TOKEN);
-    const idx = state.profiles.findIndex((p) => Number(p.id) === Number(payload.id));
-    if (idx !== -1) {
-      state.profiles[idx] = {
-        ...state.profiles[idx],
-        full_name: payload.full_name,
-        designation: payload.designation,
-        listed_by_leader: payload.listed_by_leader,
-        sex: payload.sex,
-        birth_date: payload.birth_date,
-        purok: payload.purok,
-      };
-      state.highlightedProfileId = payload.id;
-    }
+        saveBtn.disabled = true;
+        try {
+          await apiPost('api/update_profile.php', payload, CSRF_TOKEN);
+          const idx = state.profiles.findIndex((p) => Number(p.id) === Number(payload.id));
+          if (idx !== -1) {
+            state.profiles[idx] = {
+              ...state.profiles[idx],
+              full_name: payload.full_name,
+              designation: payload.designation,
+              listed_by_leader: payload.listed_by_leader,
+              sex: payload.sex,
+              birth_date: payload.birth_date,
+              purok: payload.purok,
+            };
+            state.highlightedProfileId = payload.id;
+          }
 
-    closeEditProfileModal();
-    renderAll();
-    showToast('Resident record updated.');
-  } catch (err) {
-    showToast(err.message, true);
-  } finally {
-    saveBtn.disabled = false;
-  }
-});
+          closeEditProfileModal();
+          renderAll();
+          showToast('Resident record updated.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
 
       function normalizeText(value) {
         return String(value ?? '')
@@ -2096,52 +2096,6 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           });
         });
       }
-
-      editForm?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const saveBtn = document.getElementById('saveEditBtn');
-        const designationVal = document.getElementById('edit_designation').value;
-        const fullNameVal = document.getElementById('edit_full_name').value.trim();
-        const chosenLeader = designationVal === 'Leader'
-          ? fullNameVal
-          : (editLeaderSelect.value || '').trim();
-
-        const payload = {
-          id: Number(document.getElementById('edit_id').value),
-          full_name: fullNameVal,
-          designation: designationVal,
-          listed_by_leader: chosenLeader,
-          sex: document.getElementById('edit_sex').value,
-          birth_date: document.getElementById('edit_birth_date').value,
-          purok: document.getElementById('edit_purok').value.trim(),
-        };
-
-        saveBtn.disabled = true;
-        try {
-          await apiPost('api/update_profile.php', payload, CSRF_TOKEN);
-          const idx = state.profiles.findIndex((p) => Number(p.id) === Number(payload.id));
-          if (idx !== -1) {
-            state.profiles[idx] = {
-              ...state.profiles[idx],
-              full_name: payload.full_name,
-              designation: payload.designation,
-              listed_by_leader: payload.listed_by_leader,
-              sex: payload.sex,
-              birth_date: payload.birth_date,
-              purok: payload.purok,
-            };
-            state.highlightedProfileId = payload.id;
-          }
-
-          closeEditProfileModal();
-          renderAll();
-          showToast('Resident record updated.');
-        } catch (err) {
-          showToast(err.message, true);
-        } finally {
-          saveBtn.disabled = false;
-        }
-      });
 
       async function deleteProfile(id) {
         if (!confirm('Remove this resident record from the folder?')) return;
