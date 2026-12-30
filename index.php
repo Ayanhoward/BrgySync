@@ -873,6 +873,8 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       activePlaceId: initialActiveId,
       highlightedProfileId: null,
       expandAll: false,
+      folderClosed: false,
+      closedFolderIds: new Set(),
       leaderFilter: 'all',
     };
 
@@ -1603,6 +1605,8 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
             saveSearchHistory(fullName);
             state.activePlaceId = barangayId;
+            state.folderClosed = false;
+            state.closedFolderIds.delete(barangayId);
             persistActiveFolder();
             state.highlightedProfileId = profileId;
             if (!state.expandAll) {
@@ -1824,6 +1828,8 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
           if (imported.length > 0) {
             state.activePlaceId = targetBarangayId;
+            state.folderClosed = false;
+            state.closedFolderIds.delete(targetBarangayId);
             persistActiveFolder();
             bulkTextarea.value = '';
             bulkFile.value = '';
@@ -2069,8 +2075,11 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       openFullFolderBtn?.addEventListener('click', () => {
         if (previewPlaceId === null) return;
-        state.activePlaceId = Number(previewPlaceId);
+        const targetId = Number(previewPlaceId);
+        state.activePlaceId = targetId;
         state.leaderFilter = 'all';
+        state.folderClosed = false;
+        state.closedFolderIds.delete(targetId);
         persistActiveFolder();
         state.expandAll = false;
         const toggleBtn = document.getElementById('toggleAllFoldersBtn');
@@ -2242,6 +2251,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
               <div class="flex items-center gap-3 flex-wrap">
                 <span class="text-xs font-medium text-[#0f3d26]">Leaders: ${escapeHtml(folderLeaderSummary)}</span>
                 <a href="entry.php?barangay_id=${place.id}" class="no-print text-xs font-semibold text-[#0f5132] underline hover:text-[#0b3d26]">+ Add Resident</a>
+                <button type="button" data-close-folder-id="${place.id}" class="no-print rounded-md border border-emerald-900/20 bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#0f3d26] hover:bg-white cursor-pointer">Close</button>
               </div>
             </div>
             ${filterButtonsHtml}
@@ -2312,10 +2322,28 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         if (!state.places.length) {
           details.innerHTML = '<p class="text-sm text-slate-500">No barangay folders registered yet. Use <strong>Register</strong> to add one.</p>';
         } else if (state.expandAll) {
-          details.innerHTML = state.places.map((p) => renderFolderTableHtml(p)).join('');
+          const visiblePlaces = state.places.filter((p) => !state.closedFolderIds.has(Number(p.id)));
+          details.innerHTML = visiblePlaces.length
+            ? visiblePlaces.map((p) => renderFolderTableHtml(p)).join('')
+            : '<p class="text-xs text-slate-500">All folders closed. Click any folder card to view or click <strong>Expand All</strong>.</p>';
+        } else if (state.folderClosed) {
+          details.innerHTML = '';
         } else {
           details.innerHTML = activePlace ? renderFolderTableHtml(activePlace) : '';
         }
+
+        details.querySelectorAll('[data-close-folder-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const folderId = Number(btn.getAttribute('data-close-folder-id'));
+            state.highlightedProfileId = null;
+            if (state.expandAll) {
+              state.closedFolderIds.add(folderId);
+            } else {
+              state.folderClosed = true;
+            }
+            renderAll();
+          });
+        });
 
         details.querySelectorAll('[data-edit-id]').forEach((btn) => {
           btn.addEventListener('click', () => openEditProfileModal(Number(btn.getAttribute('data-edit-id'))));
@@ -2379,6 +2407,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       document.getElementById('toggleAllFoldersBtn')?.addEventListener('click', (e) => {
         state.expandAll = !state.expandAll;
+        if (state.expandAll) {
+          state.folderClosed = false;
+          state.closedFolderIds.clear();
+        }
         e.currentTarget.textContent = state.expandAll ? 'Single Folder' : 'Expand All';
         renderAll();
       });
