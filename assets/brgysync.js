@@ -52,6 +52,31 @@
     return `${parts[parts.length - 1]}|${parts[0]}`;
   }
 
+  function normalizeRole(role) {
+    const clean = String(role ?? 'admin').trim().toLowerCase();
+    return clean === 'staff' ? 'staff' : 'admin';
+  }
+
+  function canDeleteRecords(role) {
+    return normalizeRole(role) === 'admin';
+  }
+
+  function canModifyGlobalSettings(role) {
+    return normalizeRole(role) === 'admin';
+  }
+
+  function applyRolePermissions(role, root = document) {
+    const isAdmin = normalizeRole(role) === 'admin';
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+
+    root.querySelectorAll('[data-requires-admin="true"]').forEach((el) => {
+      el.classList.toggle('hidden', !isAdmin);
+      if ('disabled' in el) {
+        el.disabled = !isAdmin;
+      }
+    });
+  }
+
   let toastTimer = null;
 
   function showToast(message, isError = false) {
@@ -135,6 +160,10 @@
     normalizeLeaderKey,
     tokenizeName,
     nameSignature,
+    normalizeRole,
+    canDeleteRecords,
+    canModifyGlobalSettings,
+    applyRolePermissions,
     showToast,
     apiPost,
     debounce,

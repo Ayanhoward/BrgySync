@@ -83,8 +83,8 @@ if ($resNames) {
   }
 }
 
-$navIdle = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/90 hover:bg-white border border-emerald-900/15 text-[#0f3d26] shadow-2xs';
-$navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5132] text-white shadow-xs ring-1 ring-[#0f5132]/20';
+$navIdle = 'bs-nav-pill bs-nav-pill--idle';
+$navActive = 'bs-nav-pill bs-nav-pill--active';
 ?>
 <!doctype html>
 <html lang="en">
@@ -97,51 +97,17 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/brgysync-theme.css" />
   <style>
-    :root {
-      --bg-canvas: #f1f5f3;
-      --surface: #ffffff;
-      --surface-subtle: #f7faf8;
-      --border-hairline: #d7e4dc;
-      --ink-primary: #0f2419;
-      --ink-muted: #52665b;
-      --accent: #0f5132;
-      --accent-hover: #0b3d26;
-    }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #e3efe8 0%, var(--bg-canvas) 52%);
-      color: var(--ink-primary);
-    }
-    h1, h2, h3, .font-display {
-      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .civic-card {
-      background: var(--surface);
-      border: 1px solid var(--border-hairline);
-      box-shadow: 0 1px 2px rgba(15, 36, 25, 0.04), 0 14px 30px -24px rgba(15, 36, 25, 0.25);
-    }
-    .civic-input {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-hairline);
-      color: var(--ink-primary);
-      transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
-    }
-    .civic-input:focus {
-      background: #ffffff;
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.12);
-    }
     .section-band {
-      background: #f8fbf9;
+      background: var(--surface-tint, #f7faf8);
       border: 1px solid #e3ece6;
     }
   </style>
 </head>
 <body class="relative overflow-x-hidden min-h-screen antialiased">
-  <header class="relative overflow-hidden border-b border-emerald-900/10 bg-[#dcebe2]">
+  <header class="bs-header no-print">
     <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
       alt=""
@@ -223,7 +189,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
       </div>
     </div>
 
-    <section class="civic-card rounded-2xl p-5 sm:p-6 space-y-5">
+    <section class="bs-surface rounded-2xl p-5 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-start justify-between gap-2 border-b border-emerald-900/10 pb-3.5">
         <div>
           <h2 class="text-base font-bold tracking-tight text-[#0f3d26]">Register Barangay / Place</h2>
@@ -238,11 +204,11 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
           id="newPlaceName"
           required
           placeholder="e.g. San Vicente, Poblacion"
-          class="civic-input flex-1 min-w-0 rounded-lg px-3.5 py-2.5 text-sm"
+          class="bs-input flex-1 min-w-0"
         />
         <button
           type="submit"
-          class="shrink-0 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-sm font-semibold px-4 py-2.5 transition cursor-pointer shadow-xs"
+          class="bs-btn-primary shrink-0 shadow-xs"
         >
           + Add Folder
         </button>
@@ -259,7 +225,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
           id="bulkPlaceInput"
           rows="4"
           placeholder="Paste 1. Amaga, 2. Bahi..."
-          class="civic-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+          class="bs-input"
         ></textarea>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
@@ -268,7 +234,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
           </label>
           <button
             type="submit"
-            class="rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-xs font-semibold px-4 py-2 transition cursor-pointer"
+            class="bs-btn-primary !min-h-0 !py-2 !text-xs"
           >
             Import All Barangays
           </button>
@@ -276,7 +242,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
       </form>
     </section>
 
-    <section class="civic-card rounded-2xl p-5 sm:p-6 space-y-5">
+    <section class="bs-surface rounded-2xl p-5 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-start justify-between gap-2 border-b border-emerald-900/10 pb-3.5">
         <div>
           <h2 class="text-base font-bold tracking-tight text-[#0f3d26]">Resident Profiling Entry</h2>
@@ -293,7 +259,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
               id="barangaySelect"
               name="barangay_id"
               required
-              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+              class="bs-input"
             ></select>
           </div>
 
@@ -302,7 +268,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
             <select
               id="designationSelect"
               name="designation"
-              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+              class="bs-input"
             >
               <option value="Member">Member</option>
               <option value="Leader">Leader</option>
@@ -322,14 +288,14 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
             </div>
             <select
               id="leaderSelect"
-              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+              class="bs-input"
             ></select>
             <input
               type="text"
               id="listedByLeaderInput"
               name="listed_by_leader"
               placeholder="Type leader name for this barangay"
-              class="hidden mt-1.5 civic-input w-full rounded-lg px-3 py-2 text-sm"
+              class="hidden mt-1.5 bs-input"
             />
           </div>
         </div>
@@ -344,7 +310,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
               required
               autocomplete="off"
               placeholder="Last Name, First Name Middle Name"
-              class="civic-input w-full rounded-lg px-3.5 py-2 text-sm"
+              class="bs-input"
             />
             <div id="nameHistoryBox" class="hidden mt-2 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-sm font-medium text-amber-950"></div>
           </div>
@@ -354,7 +320,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
             <select
               id="sexSelect"
               name="sex"
-              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+              class="bs-input"
             >
               <option value="">Select</option>
               <option value="Male">Male</option>
@@ -368,7 +334,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
               type="date"
               id="birthDateInput"
               name="birth_date"
-              class="civic-input w-full rounded-lg px-3 py-2 text-sm tabular-nums"
+              class="bs-input tabular-nums"
             />
           </div>
 
@@ -379,7 +345,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
               id="purokInput"
               name="purok"
               placeholder="Purok 3"
-              class="civic-input w-full rounded-lg px-3 py-2 text-sm"
+              class="bs-input"
             />
           </div>
 
@@ -387,13 +353,13 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
             <button
               type="button"
               id="clearFormBtn"
-              class="rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold px-4 py-2 transition cursor-pointer"
+              class="bs-btn-secondary !text-sm"
             >
               Clear
             </button>
             <button
               type="submit"
-              class="flex-1 sm:flex-initial rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-sm font-semibold px-5 py-2 transition cursor-pointer shadow-xs"
+              class="bs-btn-primary flex-1 sm:flex-initial !px-5 !text-sm shadow-xs"
             >
               Save Profile
             </button>
@@ -409,7 +375,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
       </form>
     </section>
 
-    <section class="civic-card rounded-2xl p-5 sm:p-6 space-y-4">
+    <section class="bs-surface rounded-2xl p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-3.5">
         <div>
           <h2 class="text-base font-bold tracking-tight text-[#0f3d26]">Bulk Paste or Upload Resident Rows</h2>
@@ -424,7 +390,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
             <label for="bulkLeaderSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Barangay Leader Choices</label>
             <select
               id="bulkLeaderSelect"
-              class="civic-input w-full rounded-lg px-3 py-2 text-xs"
+              class="bs-input !text-xs"
             ></select>
           </div>
           <div>
@@ -433,7 +399,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
               type="text"
               id="bulkBatchLeader"
               placeholder="Leader name for duplicate attribution"
-              class="civic-input w-full rounded-lg px-3 py-2 text-xs"
+              class="bs-input !text-xs"
             />
           </div>
         </div>
@@ -454,7 +420,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
           <button
             type="button"
             id="uploadFileBtn"
-            class="shrink-0 rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 text-xs font-semibold text-[#0f3d26] px-4 py-2 transition cursor-pointer"
+            class="bs-btn-secondary shrink-0 !text-xs"
           >
             Upload File
           </button>
@@ -465,7 +431,7 @@ $navActive = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5
           rows="6"
           placeholder="Full Name	Barangay	Gender
 Dela Cruz, Marco Antonio	Amaga	Male"
-          class="civic-input w-full rounded-lg px-3.5 py-2.5 text-xs font-mono"
+          class="bs-input !text-xs font-mono"
         ></textarea>
         <div id="entryBulkDuplicatesBox" class="hidden max-h-52 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/80 divide-y divide-rose-100 text-xs"></div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -481,7 +447,7 @@ Dela Cruz, Marco Antonio	Amaga	Male"
           </div>
           <button
             type="submit"
-            class="rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-sm font-semibold px-4 py-2 transition cursor-pointer shadow-xs"
+            class="bs-btn-primary !text-sm shadow-xs"
           >
             Import Pasted Rows
           </button>

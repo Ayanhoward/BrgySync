@@ -93,8 +93,8 @@ if ($requestedFolderId > 0) {
 
 function navClass(bool $active): string {
   return $active
-    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-[#0f5132] text-white shadow-xs'
-    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white/90 hover:bg-white border border-emerald-900/15 text-[#0f3d26]';
+    ? 'bs-nav-pill bs-nav-pill--active'
+    : 'bs-nav-pill bs-nav-pill--idle';
 }
 ?>
 <!doctype html>
@@ -108,24 +108,9 @@ function navClass(bool $active): string {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/brgysync-theme.css" />
   <style>
-    :root {
-      --bg-canvas: #f1f5f3;
-      --surface: #ffffff;
-      --border-soft: #d7e4dc;
-      --ink-primary: #0f2419;
-      --accent: #0f5132;
-    }
-    html, body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
-      background: radial-gradient(circle at top right, #e3efe8 0%, var(--bg-canvas) 52%);
-      color: var(--ink-primary);
-      -webkit-font-smoothing: antialiased;
-    }
-    h1, h2, h3, .font-display {
-      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
     #searchDropdown, #previewFolderList, #exportPreviewList {
       -webkit-overflow-scrolling: touch;
     }
@@ -133,13 +118,8 @@ function navClass(bool $active): string {
       touch-action: pan-y;
       user-select: none;
     }
-    .surface-card {
-      background: var(--surface);
-      border-color: var(--border-soft);
-      box-shadow: 0 1px 2px rgba(15, 36, 25, 0.04), 0 14px 30px -24px rgba(15, 36, 25, 0.25);
-    }
     .kpi-accent {
-      border-left: 3px solid var(--accent);
+      border-left: 3px solid var(--accent, #0f5132);
     }
     .folder-card {
       position: relative;
@@ -157,7 +137,7 @@ function navClass(bool $active): string {
       top: 0;
       bottom: 0;
       width: 4px;
-      background: #0f5132;
+      background: var(--accent, #0f5132);
     }
     .toolbar-btn {
       display: inline-flex;
@@ -175,15 +155,10 @@ function navClass(bool $active): string {
     [data-profile-row-id] {
       scroll-margin-top: 7.5rem;
     }
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #ffffff !important; color: #0f172a !important; }
-      .surface-card { box-shadow: none !important; border-color: #cbd5e1 !important; }
-    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
-  <header class="no-print sticky top-0 z-20 relative overflow-hidden bg-[#dcebe2] border-b border-emerald-900/10 shadow-2xs">
+  <header class="bs-header no-print shadow-2xs">
     <img
       src="Hugpong%20Surigao%20Green%20Banner.png"
       alt=""
@@ -243,7 +218,7 @@ function navClass(bool $active): string {
     <div id="toastBanner" class="no-print hidden rounded-xl border px-4 py-3 text-sm font-medium shadow-xs"></div>
 
     <?php if ($page === 'home'): ?>
-      <section class="surface-card rounded-2xl border p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section class="bs-surface rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="space-y-1.5 max-w-2xl">
           <p class="text-[11px] font-semibold uppercase tracking-widest text-[#0f5132]">Municipal Registry Portal</p>
           <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#0f3d26]">Welcome to BrgySync</h2>
@@ -252,17 +227,17 @@ function navClass(bool $active): string {
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <a href="index.php?page=barangays" class="px-4 py-2.5 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-white text-xs font-semibold transition shadow-xs">
+          <a href="index.php?page=barangays" class="bs-btn-primary shadow-xs">
             Open Barangay Folders
           </a>
-          <a href="entry.php" class="px-4 py-2.5 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-900/15 text-[#0f3d26] text-xs font-semibold transition">
+          <a href="entry.php" class="bs-btn-secondary">
             + Register Resident
           </a>
         </div>
       </section>
 
       <section class="grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
-        <div class="surface-card lg:col-span-3 rounded-2xl border p-3 sm:p-3.5 space-y-2.5">
+        <div class="bs-surface lg:col-span-3 rounded-2xl p-3 sm:p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-1">
             <span id="kpiSlideLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               Registry Overview · Synced with Active Folder
@@ -328,7 +303,7 @@ function navClass(bool $active): string {
           id="activeFolderCard"
           tabindex="0"
           aria-label="Active Folder — swipe or use arrows to browse barangays"
-          class="surface-card rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-emerald-700/25"
+          class="bs-surface rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-emerald-700/25"
         >
           <div class="flex items-center justify-between gap-1.5">
             <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Folder</p>
@@ -373,7 +348,7 @@ function navClass(bool $active): string {
       </section>
 
     <?php elseif ($page === 'about'): ?>
-      <section class="surface-card rounded-2xl border p-5 sm:p-6 space-y-5">
+      <section class="bs-surface rounded-2xl p-5 sm:p-6 space-y-5">
         <div class="border-b border-emerald-900/10 pb-3.5">
           <h2 class="text-xl font-bold tracking-tight text-[#0f3d26]">About BrgySync</h2>
           <p class="text-xs sm:text-sm text-slate-600 mt-1">
@@ -397,7 +372,7 @@ function navClass(bool $active): string {
         </div>
       </section>
     <?php else: ?>
-      <section class="surface-card rounded-2xl border p-4 sm:p-6 space-y-5">
+      <section class="bs-surface rounded-2xl p-4 sm:p-6 space-y-5">
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 border-b border-emerald-900/10 pb-4">
           <div class="min-w-0">
             <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[#0f3d26]">Barangay Folders</h2>
@@ -423,7 +398,7 @@ function navClass(bool $active): string {
                 type="text"
                 autocomplete="off"
                 placeholder="Search name, leader, purok..."
-                class="w-full min-h-[40px] rounded-xl bg-[#f7faf8] border border-emerald-900/15 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0f5132] focus:ring-2 focus:ring-[#0f5132]/15"
+                class="bs-input !pl-9 !pr-3 !py-2 !text-xs sm:!text-sm"
               />
               <div
                 id="searchDropdown"
@@ -433,21 +408,21 @@ function navClass(bool $active): string {
             <button
               type="button"
               id="toggleAllFoldersBtn"
-              class="toolbar-btn min-h-[40px] rounded-xl border border-emerald-900/15 bg-[#f4f9f6] hover:bg-[#dcebe2] px-3.5 py-2 text-xs font-semibold text-[#0f3d26] cursor-pointer"
+              class="bs-btn-secondary toolbar-btn !min-h-[40px]"
             >
               Expand All
             </button>
             <button
               type="button"
               id="openBulkImportBtn"
-              class="toolbar-btn min-h-[40px] rounded-xl bg-[#0f5132] hover:bg-[#0b3d26] px-3.5 py-2 text-xs font-semibold text-white shadow-xs cursor-pointer"
+              class="bs-btn-primary toolbar-btn !min-h-[40px] shadow-xs"
             >
               Import Under Leader
             </button>
             <button
               type="button"
               id="openExportModalBtn"
-              class="toolbar-btn min-h-[40px] rounded-xl border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-[#0f3d26] cursor-pointer"
+              class="bs-btn-secondary toolbar-btn !min-h-[40px]"
             >
               Export CSV
             </button>
@@ -491,14 +466,14 @@ function navClass(bool $active): string {
             <button
               type="button"
               id="cancelPreviewBtn"
-              class="min-h-[36px] px-3 py-1.5 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              class="bs-btn-secondary !min-h-[36px] !px-3 !py-1.5 !text-xs"
             >
               Close
             </button>
             <button
               type="button"
               id="openFullFolderBtn"
-              class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer"
+              class="bs-btn-primary !min-h-[36px] !px-3.5 !py-1.5 !text-xs"
             >
               View Full Folder
             </button>
@@ -530,7 +505,7 @@ function navClass(bool $active): string {
               id="edit_full_name"
               name="full_name"
               required
-              class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
+              class="bs-input !text-sm"
             />
           </div>
 
@@ -540,7 +515,7 @@ function navClass(bool $active): string {
               <select
                 id="edit_designation"
                 name="designation"
-                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
+                class="bs-input !text-sm"
               >
                 <option value="Member">Member</option>
                 <option value="Leader">Leader</option>
@@ -551,7 +526,7 @@ function navClass(bool $active): string {
               <select
                 id="edit_sex"
                 name="sex"
-                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
+                class="bs-input !text-sm"
               >
                 <option value="">—</option>
                 <option value="Male">Male</option>
@@ -565,7 +540,7 @@ function navClass(bool $active): string {
             <select
               id="edit_leader"
               name="listed_by_leader"
-              class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
+              class="bs-input !text-sm"
             ></select>
           </div>
 
@@ -576,7 +551,7 @@ function navClass(bool $active): string {
                 type="date"
                 id="edit_birth_date"
                 name="birth_date"
-                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 tabular-nums focus:bg-white focus:outline-none focus:border-[#0f5132]"
+                class="bs-input !text-sm tabular-nums"
               />
             </div>
             <div>
@@ -586,7 +561,7 @@ function navClass(bool $active): string {
                 id="edit_purok"
                 name="purok"
                 placeholder="e.g. Purok - 1"
-                class="w-full min-h-[40px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
+                class="bs-input !text-sm"
               />
             </div>
           </div>
@@ -595,14 +570,14 @@ function navClass(bool $active): string {
             <button
               type="button"
               id="cancelEditBtn"
-              class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              class="bs-btn-secondary !min-h-[38px] !px-3.5 !py-2 !text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               id="saveEditBtn"
-              class="min-h-[38px] px-4 py-2 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer"
+              class="bs-btn-primary !min-h-[38px] !px-4 !py-2 !text-xs"
             >
               Save Changes
             </button>
@@ -625,11 +600,11 @@ function navClass(bool $active): string {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label for="bulkBarangaySelect" class="block text-xs font-semibold text-slate-700 mb-1">Barangay</label>
-              <select id="bulkBarangaySelect" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-1.5 text-xs font-semibold text-[#0f3d26]"></select>
+              <select id="bulkBarangaySelect" class="bs-input !min-h-0 !py-1.5 !text-xs font-semibold text-[#0f3d26]"></select>
             </div>
             <div>
               <label for="bulkBatchLeaderInput" class="block text-xs font-semibold text-slate-700 mb-1">Leader</label>
-              <input id="bulkBatchLeaderInput" type="text" placeholder="Leader for these residents" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-1.5 text-xs text-slate-800" />
+              <input id="bulkBatchLeaderInput" type="text" placeholder="Leader for these residents" class="bs-input !min-h-0 !py-1.5 !text-xs" />
             </div>
           </div>
 
@@ -651,16 +626,16 @@ function navClass(bool $active): string {
             rows="6"
             placeholder="Juan Dela Cruz | Member | Male | 1998-05-12 | Purok - 1
 Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
-            class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] p-3 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
+            class="bs-input p-3 !text-xs"
           ></textarea>
 
           <div id="bulkDuplicatesBox" class="hidden max-h-56 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/80 divide-y divide-rose-100 text-xs"></div>
 
           <div class="flex items-center justify-end gap-2 pt-1">
-            <button type="button" id="cancelBulkImportBtn" class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            <button type="button" id="cancelBulkImportBtn" class="bs-btn-secondary !min-h-[38px] !px-3.5 !py-2 !text-xs">
               Close
             </button>
-            <button type="submit" id="submitBulkImportBtn" class="min-h-[38px] px-4 py-2 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer">
+            <button type="submit" id="submitBulkImportBtn" class="bs-btn-primary !min-h-[38px] !px-4 !py-2 !text-xs">
               Run Import
             </button>
           </div>
@@ -681,7 +656,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         <form id="exportCsvForm" class="p-4 space-y-3.5 text-sm">
           <div>
             <label for="exportBarangaySelect" class="block text-xs font-semibold text-slate-700 mb-1">Barangay</label>
-            <select id="exportBarangaySelect" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-3 py-2 text-xs font-semibold text-[#0f3d26]"></select>
+            <select id="exportBarangaySelect" class="bs-input !py-2 !text-xs font-semibold text-[#0f3d26]"></select>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -702,11 +677,11 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div id="exportLeader1Wrap" class="hidden">
               <label for="exportLeader1Select" class="block text-xs font-semibold text-slate-700 mb-1">Leader 1</label>
-              <select id="exportLeader1Select" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-2 text-xs text-slate-800"></select>
+              <select id="exportLeader1Select" class="bs-input !py-2 !text-xs"></select>
             </div>
             <div id="exportLeader2Wrap" class="hidden">
               <label for="exportLeader2Select" class="block text-xs font-semibold text-slate-700 mb-1">Leader 2</label>
-              <select id="exportLeader2Select" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-2 text-xs text-slate-800"></select>
+              <select id="exportLeader2Select" class="bs-input !py-2 !text-xs"></select>
             </div>
           </div>
 
@@ -719,10 +694,10 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           </div>
 
           <div class="flex items-center justify-end gap-2 pt-1">
-            <button type="button" id="cancelExportModalBtn" class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            <button type="button" id="cancelExportModalBtn" class="bs-btn-secondary !min-h-[38px] !px-3.5 !py-2 !text-xs">
               Cancel
             </button>
-            <button type="submit" id="downloadExportCsvBtn" class="min-h-[38px] px-4 py-2 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer">
+            <button type="submit" id="downloadExportCsvBtn" class="bs-btn-primary !min-h-[38px] !px-4 !py-2 !text-xs">
               Download CSV
             </button>
           </div>
@@ -1637,6 +1612,15 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       document.getElementById('cancelExportModalBtn')?.addEventListener('click', () => exportModal?.classList.add('hidden'));
       exportModal?.addEventListener('click', (e) => {
         if (e.target === exportModal) exportModal.classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        closeFolderPreview();
+        closeEditProfileModal();
+        bulkModal?.classList.add('hidden');
+        exportModal?.classList.add('hidden');
+        searchDropdown?.classList.add('hidden');
       });
 
       exportBarangaySelect?.addEventListener('change', syncExportLeaderOptions);

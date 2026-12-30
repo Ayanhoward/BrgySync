@@ -65,10 +65,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/brgysync-theme.css" />
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
     .login-bg-green {
       background-color: #E7F3EC;
       background-image:
@@ -87,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#F4FBF6] text-slate-800 antialiased">
+<body class="min-h-screen antialiased">
   <div class="min-h-screen grid lg:grid-cols-12">
     <aside class="hidden lg:flex lg:col-span-6 flex-col justify-between p-12 login-bg-green border-r border-emerald-200/80">
       <div class="flex items-center gap-3.5">
@@ -120,15 +121,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           Manage leaders and members across Barobo, Amaga, Tambis, and custom localities with database-enforced uniqueness checks and capacity limits.
         </p>
         <div class="grid grid-cols-3 gap-4 pt-2">
-          <div class="p-4 rounded-xl bg-white/75 backdrop-blur-xs border border-emerald-200/80">
+          <div class="bs-surface p-4 rounded-xl bg-white/75 backdrop-blur-xs">
             <p class="text-xl font-bold text-[#14532D] tabular-nums">1 / Brgy</p>
             <p class="text-xs text-slate-600 mt-0.5">Leader allocation</p>
           </div>
-          <div class="p-4 rounded-xl bg-white/75 backdrop-blur-xs border border-emerald-200/80">
+          <div class="bs-surface p-4 rounded-xl bg-white/75 backdrop-blur-xs">
             <p class="text-xl font-bold text-[#14532D] tabular-nums">15 Max</p>
             <p class="text-xs text-slate-600 mt-0.5">Members per place</p>
           </div>
-          <div class="p-4 rounded-xl bg-white/75 backdrop-blur-xs border border-emerald-200/80">
+          <div class="bs-surface p-4 rounded-xl bg-white/75 backdrop-blur-xs">
             <p class="text-xl font-bold text-[#14532D] tabular-nums">Global</p>
             <p class="text-xs text-slate-600 mt-0.5">Name deduplication</p>
           </div>
@@ -182,7 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               autofocus
               value="<?= htmlspecialchars($emailInput) ?>"
               placeholder="Enter your email"
-              class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-emerald-600/15"
+              class="bs-input !bg-[#F7FCF8] !border-emerald-200"
             />
           </div>
 
@@ -194,13 +195,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               type="password"
               required
               placeholder="Enter your password"
-              class="w-full rounded-lg bg-[#F7FCF8] border border-emerald-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-emerald-600/15"
+              class="bs-input !bg-[#F7FCF8] !border-emerald-200"
             />
           </div>
 
           <button
             type="submit"
-            class="w-full rounded-lg bg-[#166534] hover:bg-[#14532D] active:bg-[#052E16] text-white font-semibold py-2.5 text-sm transition cursor-pointer shadow-sm"
+            class="bs-btn-primary w-full !bg-[#166534] hover:!bg-[#14532D] active:!bg-[#052E16] shadow-sm"
           >
             Sign in
           </button>
