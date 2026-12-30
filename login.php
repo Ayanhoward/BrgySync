@@ -280,7 +280,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               required
               autofocus
               value="<?= htmlspecialchars($emailInput) ?>"
-              placeholder="admin@brgysync.local"
+              placeholder="Enter your email"
               class="field-input"
             />
           </div>
