@@ -1399,12 +1399,6 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         return normalizeText(searchInput.value).split(' ').filter(Boolean);
       }
 
-      function matchesTokens(haystack, tokens) {
-        if (!tokens.length) return true;
-        const normHay = normalizeText(haystack);
-        return tokens.every((tok) => normHay.includes(tok));
-      }
-
       function loadSearchHistory() {
         try {
           const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
@@ -1432,21 +1426,46 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       function getMatchingProfiles(tokens) {
         if (!tokens.length) return [];
-        return state.profiles.filter((p) => {
-          const brgyName = placeMapById.get(Number(p.barangay_id)) || '';
-          const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(p.barangay_id));
+
+        const folderRowsById = new Map();
+        for (const p of state.profiles) {
+          const bId = Number(p.barangay_id);
+          if (!folderRowsById.has(bId)) folderRowsById.set(bId, []);
+          folderRowsById.get(bId).push(p);
+        }
+
+        const scored = [];
+        for (let i = 0; i < state.profiles.length; i += 1) {
+          const p = state.profiles[i];
+          const bId = Number(p.barangay_id);
+          const brgyName = placeMapById.get(bId) || '';
+          const folderRows = folderRowsById.get(bId) || [];
           const leaderKey = getLeaderKey(p, folderRows);
-          const hay = [
-            p.full_name,
+
+          const normName = normalizeText(p.full_name);
+          const normOther = normalizeText([
             brgyName,
             p.designation,
             p.listed_by_leader,
             leaderKey,
             p.purok,
             p.sex,
-          ].join(' ');
-          return matchesTokens(hay, tokens);
-        });
+          ].join(' '));
+
+          const inName = tokens.every((tok) => normName.includes(tok));
+          const inAll = inName || tokens.every((tok) => `${normName} ${normOther}`.includes(tok));
+          if (!inAll) continue;
+
+          let score = 0;
+          if (inName) score += 100;
+          if (normName.startsWith(tokens[0])) score += 40;
+          if (bId === Number(state.activePlaceId)) score += 10;
+
+          scored.push({ profile: p, score, idx: i });
+        }
+
+        scored.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+        return scored.map((entry) => entry.profile);
       }
 
       function positionMobileDropdown() {
@@ -1503,7 +1522,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
           return;
         }
 
-        const matches = getMatchingProfiles(tokens).slice(0, 12);
+        const matches = getMatchingProfiles(tokens).slice(0, 20);
         if (!matches.length) {
           searchDropdown.innerHTML = `<div class="px-3 py-3 text-xs text-slate-500">No matching resident names found.</div>`;
           positionMobileDropdown();
