@@ -126,7 +126,7 @@ function navClass(bool $active): string {
     h1, h2, h3, .font-display {
       font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     }
-    #searchDropdown, #previewFolderList {
+    #searchDropdown, #previewFolderList, #exportPreviewList {
       -webkit-overflow-scrolling: touch;
     }
     #activeFolderCard, #kpiCarouselViewport {
@@ -140,6 +140,31 @@ function navClass(bool $active): string {
     }
     .kpi-accent {
       border-left: 3px solid var(--accent);
+    }
+    .folder-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background-color 160ms ease;
+    }
+    .folder-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -14px rgba(15, 81, 50, 0.35);
+    }
+    .folder-card-active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #0f5132;
+    }
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      white-space: nowrap;
     }
     a, button {
       transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
@@ -373,19 +398,32 @@ function navClass(bool $active): string {
       </section>
     <?php else: ?>
       <section class="surface-card rounded-2xl border p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-emerald-900/10 pb-4">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold tracking-tight text-[#0f3d26]">Barangay Folders</h2>
-            <p id="searchStatusText" class="text-xs text-slate-500 mt-0.5">Click any barangay card to preview its records or jump straight to its full folder.</p>
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 border-b border-emerald-900/10 pb-4">
+          <div class="min-w-0">
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[#0f3d26]">Barangay Folders</h2>
+            <p id="searchStatusText" class="text-xs text-slate-500 mt-0.5">Select any barangay card to preview its roster or jump straight to its full folder.</p>
           </div>
-          <div class="no-print flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
-            <div id="searchBoxWrap" class="relative w-full sm:w-72 md:w-80">
+          <div class="no-print flex flex-wrap xl:flex-nowrap items-center gap-2 w-full xl:w-auto">
+            <div id="searchBoxWrap" class="relative w-full sm:w-72 xl:w-64 shrink-0">
+              <svg
+                class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
               <input
                 id="folderSearch"
                 type="text"
                 autocomplete="off"
-                placeholder="Search name, leader, purok, designation..."
-                class="w-full min-h-[42px] rounded-lg bg-[#f7faf8] border border-emerald-900/15 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f5132]"
+                placeholder="Search name, leader, purok..."
+                class="w-full min-h-[40px] rounded-xl bg-[#f7faf8] border border-emerald-900/15 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0f5132] focus:ring-2 focus:ring-[#0f5132]/15"
               />
               <div
                 id="searchDropdown"
@@ -395,21 +433,21 @@ function navClass(bool $active): string {
             <button
               type="button"
               id="toggleAllFoldersBtn"
-              class="min-h-[42px] rounded-lg border border-emerald-900/15 bg-[#f4f9f6] hover:bg-[#dcebe2] px-3 py-2 text-xs font-semibold text-[#0f3d26] transition cursor-pointer"
+              class="toolbar-btn min-h-[40px] rounded-xl border border-emerald-900/15 bg-[#f4f9f6] hover:bg-[#dcebe2] px-3.5 py-2 text-xs font-semibold text-[#0f3d26] cursor-pointer"
             >
-              Expand All Folders
+              Expand All
             </button>
             <button
               type="button"
               id="openBulkImportBtn"
-              class="min-h-[42px] rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#0f3d26] transition cursor-pointer"
+              class="toolbar-btn min-h-[40px] rounded-xl bg-[#0f5132] hover:bg-[#0b3d26] px-3.5 py-2 text-xs font-semibold text-white shadow-xs cursor-pointer"
             >
               Import Under Leader
             </button>
             <button
               type="button"
-              id="exportCsvBtn"
-              class="min-h-[42px] rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#0f3d26] transition cursor-pointer"
+              id="openExportModalBtn"
+              class="toolbar-btn min-h-[40px] rounded-xl border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-[#0f3d26] cursor-pointer"
             >
               Export CSV
             </button>
@@ -624,6 +662,68 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
             </button>
             <button type="submit" id="submitBulkImportBtn" class="min-h-[38px] px-4 py-2 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer">
               Run Import
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="exportCsvModal" class="no-print hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div class="w-full max-w-xl rounded-t-2xl sm:rounded-2xl bg-white border border-emerald-900/15 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3.5 bg-[#dcebe2] border-b border-emerald-900/10">
+          <div>
+            <h3 class="text-sm font-bold text-[#0f3d26]">Export Barangay Roster (CSV)</h3>
+            <p class="text-[11px] text-slate-600">Preview and export all leaders & members, 1 leader, or 2 leaders in a barangay</p>
+          </div>
+          <button type="button" id="closeExportModalBtn" class="h-8 w-8 rounded-lg bg-white/85 hover:bg-white text-slate-700 text-sm font-bold cursor-pointer">×</button>
+        </div>
+
+        <form id="exportCsvForm" class="p-4 space-y-3.5 text-sm">
+          <div>
+            <label for="exportBarangaySelect" class="block text-xs font-semibold text-slate-700 mb-1">Barangay</label>
+            <select id="exportBarangaySelect" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-3 py-2 text-xs font-semibold text-[#0f3d26]"></select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label class="flex items-center gap-2 rounded-lg border border-emerald-900/10 bg-[#f7faf8] px-3 py-2 text-xs cursor-pointer">
+              <input type="radio" name="exportScope" value="all" checked class="text-[#0f5132]" />
+              <span>Entire barangay</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-lg border border-emerald-900/10 bg-[#f7faf8] px-3 py-2 text-xs cursor-pointer">
+              <input type="radio" name="exportScope" value="one" class="text-[#0f5132]" />
+              <span>1 leader + members</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-lg border border-emerald-900/10 bg-[#f7faf8] px-3 py-2 text-xs cursor-pointer">
+              <input type="radio" name="exportScope" value="two" class="text-[#0f5132]" />
+              <span>2 leaders + members</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div id="exportLeader1Wrap" class="hidden">
+              <label for="exportLeader1Select" class="block text-xs font-semibold text-slate-700 mb-1">Leader 1</label>
+              <select id="exportLeader1Select" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-2 text-xs text-slate-800"></select>
+            </div>
+            <div id="exportLeader2Wrap" class="hidden">
+              <label for="exportLeader2Select" class="block text-xs font-semibold text-slate-700 mb-1">Leader 2</label>
+              <select id="exportLeader2Select" class="w-full rounded-lg border border-emerald-900/15 bg-[#f7faf8] px-2.5 py-2 text-xs text-slate-800"></select>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-emerald-900/15 bg-[#f7faf8] overflow-hidden">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-emerald-900/10 bg-[#eef5f0]">
+              <p id="exportPreviewCount" class="text-xs font-semibold text-[#0f3d26] tabular-nums">Ready to export: 0 record(s)</p>
+              <span id="exportPreviewMeta" class="text-[11px] text-slate-600 tabular-nums"></span>
+            </div>
+            <div id="exportPreviewList" class="max-h-52 overflow-y-auto divide-y divide-emerald-900/10 text-xs"></div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="cancelExportModalBtn" class="min-h-[38px] px-3.5 py-2 rounded-lg border border-emerald-900/15 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+              Cancel
+            </button>
+            <button type="submit" id="downloadExportCsvBtn" class="min-h-[38px] px-4 py-2 rounded-lg bg-[#0f5132] hover:bg-[#0b3d26] text-xs font-semibold text-white cursor-pointer">
+              Download CSV
             </button>
           </div>
         </form>
@@ -943,6 +1043,18 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
       const bulkTextarea = document.getElementById('bulkRawRows');
       const bulkNearDup = document.getElementById('bulkAllowNearDup');
       const bulkDupBox = document.getElementById('bulkDuplicatesBox');
+
+      const exportModal = document.getElementById('exportCsvModal');
+      const exportForm = document.getElementById('exportCsvForm');
+      const exportBarangaySelect = document.getElementById('exportBarangaySelect');
+      const exportLeader1Wrap = document.getElementById('exportLeader1Wrap');
+      const exportLeader2Wrap = document.getElementById('exportLeader2Wrap');
+      const exportLeader1Select = document.getElementById('exportLeader1Select');
+      const exportLeader2Select = document.getElementById('exportLeader2Select');
+      const exportPreviewCount = document.getElementById('exportPreviewCount');
+      const exportPreviewMeta = document.getElementById('exportPreviewMeta');
+      const exportPreviewList = document.getElementById('exportPreviewList');
+      const downloadExportCsvBtn = document.getElementById('downloadExportCsvBtn');
 
       function normalizeText(value) {
         return String(value ?? '')
@@ -1374,6 +1486,225 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         }
       });
 
+      function getBarangayLeaderGroups(barangayId) {
+        const rows = state.profiles.filter((r) => Number(r.barangay_id) === Number(barangayId));
+        const groups = new Map();
+
+        getFolderLeadersOrdered(rows).forEach((leaderName) => {
+          groups.set(normLeaderName(leaderName), { key: leaderName, rows: [] });
+        });
+
+        rows.forEach((p) => {
+          const label = getLeaderKey(p, rows);
+          const norm = normLeaderName(label);
+          if (!groups.has(norm)) {
+            groups.set(norm, { key: label, rows: [] });
+          }
+          groups.get(norm).rows.push(p);
+        });
+
+        return Array.from(groups.values());
+      }
+
+      function getExportRows(groups, scope) {
+        if (scope === 'one') {
+          const l1 = exportLeader1Select?.value || '';
+          const match = groups.find((g) => normLeaderName(g.key) === l1);
+          return match ? orderGroupRows(match.rows) : [];
+        }
+        if (scope === 'two') {
+          const l1 = exportLeader1Select?.value || '';
+          const l2 = exportLeader2Select?.value || '';
+          const chosenNorms = new Set([l1, l2].filter(Boolean));
+          const rows = [];
+          groups.forEach((g) => {
+            if (chosenNorms.has(normLeaderName(g.key))) {
+              rows.push(...orderGroupRows(g.rows));
+            }
+          });
+          return rows;
+        }
+        return groups.flatMap((g) => orderGroupRows(g.rows));
+      }
+
+      function updateExportPreviewCount(groups, scope) {
+        if (!exportPreviewCount || !exportPreviewList) return;
+        const barangayId = Number(exportBarangaySelect?.value || 0);
+        const brgyName = placeMapById.get(barangayId) || 'Barangay';
+        const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === barangayId);
+        const sameTwoLeaders = scope === 'two'
+          && Boolean(exportLeader1Select?.value)
+          && exportLeader1Select.value === exportLeader2Select?.value;
+        const rows = sameTwoLeaders ? [] : getExportRows(groups, scope);
+
+        const leaderCount = rows.filter((r) => (r.designation || '').toLowerCase() === 'leader').length;
+        const memberCount = rows.length - leaderCount;
+
+        exportPreviewCount.textContent = `Ready to export: ${rows.length} record(s) from ${brgyName}`;
+        if (exportPreviewMeta) {
+          exportPreviewMeta.textContent = `${leaderCount} leader(s) · ${memberCount} member(s)`;
+        }
+
+        if (downloadExportCsvBtn) {
+          downloadExportCsvBtn.disabled = rows.length === 0;
+          downloadExportCsvBtn.classList.toggle('opacity-50', rows.length === 0);
+          downloadExportCsvBtn.classList.toggle('cursor-not-allowed', rows.length === 0);
+        }
+
+        if (sameTwoLeaders) {
+          exportPreviewList.innerHTML = '<p class="p-3 text-rose-700 font-medium">Pick two different leaders for the 2-leader export.</p>';
+          return;
+        }
+
+        if (!rows.length) {
+          exportPreviewList.innerHTML = '<p class="p-3 text-slate-500 italic">No records match the selected export option.</p>';
+          return;
+        }
+
+        const previewLimit = 40;
+        const shown = rows.slice(0, previewLimit);
+        const remaining = rows.length - shown.length;
+
+        exportPreviewList.innerHTML =
+          shown.map((p, i) => {
+            const isLeader = (p.designation || '').toLowerCase() === 'leader';
+            const leaderLabel = getLeaderKey(p, folderRows);
+            return `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 bg-white">
+                <div class="min-w-0">
+                  <p class="font-medium text-slate-900 truncate tabular-nums">${i + 1}. ${escapeHtml(p.full_name)}</p>
+                  <p class="text-[11px] text-slate-500 truncate">Leader: ${escapeHtml(leaderLabel)} · Purok: ${escapeHtml(p.purok || '—')}</p>
+                </div>
+                <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  isLeader ? 'bg-emerald-100 text-[#0f3d26]' : 'bg-slate-100 text-slate-700'
+                }">${escapeHtml(p.designation || 'Member')}</span>
+              </div>
+            `;
+          }).join('') +
+          (remaining > 0
+            ? `<div class="px-3 py-2 bg-[#f7faf8] text-[11px] font-medium text-slate-600 tabular-nums">+ ${remaining} more record(s) included in CSV</div>`
+            : '');
+      }
+
+      function syncExportLeaderOptions() {
+        const barangayId = Number(exportBarangaySelect?.value || state.activePlaceId || 0);
+        const groups = getBarangayLeaderGroups(barangayId);
+        const scope = exportForm?.querySelector('input[name="exportScope"]:checked')?.value || 'all';
+
+        exportLeader1Wrap?.classList.toggle('hidden', scope === 'all');
+        exportLeader2Wrap?.classList.toggle('hidden', scope !== 'two');
+
+        const optionsHtml = groups
+          .map((g) => `<option value="${escapeHtml(normLeaderName(g.key))}">${escapeHtml(g.key)} (${g.rows.length})</option>`)
+          .join('');
+
+        if (exportLeader1Select) {
+          const prev1 = exportLeader1Select.value;
+          exportLeader1Select.innerHTML = optionsHtml || '<option value="">No leaders in barangay</option>';
+          if (prev1 && groups.some((g) => normLeaderName(g.key) === prev1)) {
+            exportLeader1Select.value = prev1;
+          }
+        }
+
+        if (exportLeader2Select) {
+          const prev2 = exportLeader2Select.value;
+          exportLeader2Select.innerHTML = optionsHtml || '<option value="">No leaders in barangay</option>';
+          if (prev2 && groups.some((g) => normLeaderName(g.key) === prev2)) {
+            exportLeader2Select.value = prev2;
+          } else if (groups.length > 1) {
+            exportLeader2Select.selectedIndex = 1;
+          }
+        }
+
+        updateExportPreviewCount(groups, scope);
+      }
+
+      function openExportModal() {
+        if (!exportModal || !exportBarangaySelect) return;
+        const targetId = Number(state.activePlaceId || (state.places[0]?.id ?? 0));
+        exportBarangaySelect.innerHTML = state.places
+          .map((p) => `<option value="${Number(p.id)}">${escapeHtml(p.name)}</option>`)
+          .join('');
+        exportBarangaySelect.value = String(targetId);
+        const allRadio = exportForm?.querySelector('input[name="exportScope"][value="all"]');
+        if (allRadio) allRadio.checked = true;
+        syncExportLeaderOptions();
+        exportModal.classList.remove('hidden');
+      }
+
+      document.getElementById('openExportModalBtn')?.addEventListener('click', openExportModal);
+      document.getElementById('closeExportModalBtn')?.addEventListener('click', () => exportModal?.classList.add('hidden'));
+      document.getElementById('cancelExportModalBtn')?.addEventListener('click', () => exportModal?.classList.add('hidden'));
+      exportModal?.addEventListener('click', (e) => {
+        if (e.target === exportModal) exportModal.classList.add('hidden');
+      });
+
+      exportBarangaySelect?.addEventListener('change', syncExportLeaderOptions);
+      exportLeader1Select?.addEventListener('change', () => {
+        const barangayId = Number(exportBarangaySelect?.value || 0);
+        const scope = exportForm?.querySelector('input[name="exportScope"]:checked')?.value || 'all';
+        updateExportPreviewCount(getBarangayLeaderGroups(barangayId), scope);
+      });
+      exportLeader2Select?.addEventListener('change', () => {
+        const barangayId = Number(exportBarangaySelect?.value || 0);
+        const scope = exportForm?.querySelector('input[name="exportScope"]:checked')?.value || 'all';
+        updateExportPreviewCount(getBarangayLeaderGroups(barangayId), scope);
+      });
+      exportForm?.querySelectorAll('input[name="exportScope"]').forEach((radio) => {
+        radio.addEventListener('change', syncExportLeaderOptions);
+      });
+
+      exportForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const barangayId = Number(exportBarangaySelect?.value || 0);
+        const brgyName = placeMapById.get(barangayId) || 'barangay';
+        const scope = exportForm.querySelector('input[name="exportScope"]:checked')?.value || 'all';
+        const groups = getBarangayLeaderGroups(barangayId);
+
+        if (scope === 'two' && exportLeader1Select?.value && exportLeader1Select.value === exportLeader2Select?.value) {
+          showToast('Pick two different leaders for the 2-leader export.', true);
+          return;
+        }
+
+        const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === barangayId);
+        const rows = getExportRows(groups, scope);
+        if (!rows.length) {
+          showToast('No records match the selected export option.', true);
+          return;
+        }
+
+        const headers = ['Barangay', 'Leader', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
+        const lines = [headers.join(',')];
+        rows.forEach((p) => {
+          const row = [
+            brgyName,
+            getLeaderKey(p, folderRows),
+            p.full_name,
+            p.designation,
+            p.sex,
+            p.birth_date,
+            p.purok,
+          ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+          lines.push(row.join(','));
+        });
+
+        const suffix = scope === 'one'
+          ? '1-leader'
+          : (scope === 'two' ? '2-leaders' : 'all-leaders');
+        const slug = brgyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'barangay';
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `brgysync-${slug}-${suffix}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        exportModal.classList.add('hidden');
+        showToast(`Exported ${rows.length} record(s) from ${brgyName}.`);
+      });
+
       openFullFolderBtn?.addEventListener('click', () => {
         if (previewPlaceId === null) return;
         state.activePlaceId = Number(previewPlaceId);
@@ -1381,7 +1712,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         persistActiveFolder();
         state.expandAll = false;
         const toggleBtn = document.getElementById('toggleAllFoldersBtn');
-        if (toggleBtn) toggleBtn.textContent = 'Expand All Folders';
+        if (toggleBtn) toggleBtn.textContent = 'Expand All';
         closeFolderPreview();
         renderAll();
 
@@ -1554,24 +1885,35 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
               <button
                 type="button"
                 data-folder-id="${place.id}"
-                class="text-left rounded-xl border p-3.5 sm:p-4 transition cursor-pointer ${
+                class="folder-card text-left rounded-2xl border p-4 cursor-pointer ${
                   isActive && !state.expandAll
-                    ? 'bg-[#e8f3ec] border-[#0f5132] ring-2 ring-[#0f5132]/15'
-                    : 'bg-[#f7faf8] border-emerald-900/15 hover:bg-[#f0f7f3]'
+                    ? 'folder-card-active bg-gradient-to-br from-[#e7f4ec] to-[#f4faf6] border-[#0f5132]/45 shadow-sm'
+                    : 'bg-white border-emerald-900/12 hover:bg-[#f7fbf8] hover:border-emerald-900/25'
                 }"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="inline-flex items-center gap-2 font-bold text-[#0f3d26] truncate">
-                    <span class="h-3 w-5 rounded-t-xs bg-[#0f5132] shrink-0"></span>
-                    <span class="truncate">${escapeHtml(place.name)}</span>
-                  </span>
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      isActive && !state.expandAll
+                        ? 'bg-[#0f5132] text-white'
+                        : 'bg-[#e8f3ec] text-[#0f5132]'
+                    }">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"></path>
+                      </svg>
+                    </span>
+                    <span class="font-bold text-sm sm:text-[15px] text-[#0f3d26] truncate">${escapeHtml(place.name)}</span>
+                  </div>
                   <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums shrink-0 ${badge.cls}">
                     ${memberCount} mem · ${leaders.length}L
                   </span>
                 </div>
-                <p class="mt-2.5 text-xs text-slate-600 truncate">
-                  Leader: <span class="font-medium text-slate-800">${escapeHtml(cardLeader)}</span>
-                </p>
+                <div class="mt-3 pt-2.5 border-t border-emerald-900/8 flex items-center justify-between gap-2">
+                  <p class="text-xs text-slate-500 truncate">
+                    Leader: <span class="font-semibold text-slate-700">${escapeHtml(cardLeader)}</span>
+                  </p>
+                  <span class="text-[11px] font-semibold text-[#0f5132] shrink-0">View →</span>
+                </div>
               </button>
             `;
           })
@@ -1692,38 +2034,9 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
 
       document.getElementById('toggleAllFoldersBtn')?.addEventListener('click', (e) => {
         state.expandAll = !state.expandAll;
-        e.currentTarget.textContent = state.expandAll ? 'Single Folder View' : 'Expand All Folders';
+        e.currentTarget.textContent = state.expandAll ? 'Single Folder' : 'Expand All';
         renderAll();
       });
-
-      const exportCsvBtn = document.getElementById('exportCsvBtn');
-      if (exportCsvBtn) {
-        exportCsvBtn.addEventListener('click', () => {
-          const placeMap = Object.fromEntries(state.places.map((p) => [Number(p.id), p.name]));
-          const headers = ['Barangay', 'Leader', 'Full Name', 'Designation', 'Sex', 'Birth Date', 'Purok'];
-          const lines = [headers.join(',')];
-          state.profiles.forEach((p) => {
-            const folderRows = state.profiles.filter((r) => Number(r.barangay_id) === Number(p.barangay_id));
-            const row = [
-              placeMap[Number(p.barangay_id)] || '',
-              getLeaderKey(p, folderRows),
-              p.full_name,
-              p.designation,
-              p.sex,
-              p.birth_date,
-              p.purok,
-            ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
-            lines.push(row.join(','));
-          });
-          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'brgysync-folders.csv';
-          a.click();
-          URL.revokeObjectURL(url);
-        });
-      }
 
       renderAll();
     }
