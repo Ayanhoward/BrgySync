@@ -241,6 +241,25 @@ function navClass(bool $active): string {
     [data-profile-row-id] {
       scroll-margin-top: 7.5rem;
     }
+    @media (min-width: 1180px) {
+  .bs-folders-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .bs-folders-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+  #foldersGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
   </style>
 </head>
 <body class="min-h-screen antialiased">
