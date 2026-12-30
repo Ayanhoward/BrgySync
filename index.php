@@ -242,24 +242,30 @@ function navClass(bool $active): string {
       scroll-margin-top: 7.5rem;
     }
     @media (min-width: 1180px) {
-  .bs-folders-head {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-  .bs-folders-toolbar {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 0.5rem;
-    flex-shrink: 0;
-  }
-  #foldersGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
+      .bs-folders-head {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 1rem !important;
+      }
+      .bs-folders-toolbar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+        flex-shrink: 0 !important;
+      }
+      .bs-folders-toolbar #searchBoxWrap {
+        width: 16rem !important;
+        min-width: 13rem !important;
+        flex: 0 1 16rem !important;
+      }
+      #foldersGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -478,12 +484,12 @@ function navClass(bool $active): string {
       </section>
     <?php else: ?>
       <section class="bs-surface rounded-2xl p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 border-b border-emerald-900/10 pb-4">
+        <div class="bs-folders-head flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 border-b border-emerald-900/10 pb-4">
           <div class="min-w-0">
             <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[#0f3d26]">Barangay Folders</h2>
             <p id="searchStatusText" class="text-xs text-slate-500 mt-0.5">Select any barangay card to preview its roster or jump straight to its full folder.</p>
           </div>
-          <div class="no-print flex flex-wrap xl:flex-nowrap items-center gap-2 w-full xl:w-auto">
+          <div class="bs-folders-toolbar no-print flex flex-wrap xl:flex-nowrap items-center gap-2 w-full xl:w-auto">
             <div id="searchBoxWrap" class="relative w-full sm:w-72 xl:w-64 shrink-0">
               <svg
                 class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
@@ -1786,7 +1792,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `brgysync-${slug}-${suffix}.csv`;
+        a.download = a.download = `brgysync-${slug}-${suffix}.csv`;
         a.click();
         URL.revokeObjectURL(url);
 
