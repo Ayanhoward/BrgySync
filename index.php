@@ -306,7 +306,7 @@ function navClass(bool $active): string {
 
       <div class="flex flex-wrap items-center gap-2">
         <span class="px-3 py-1.5 rounded-lg bg-white/90 border border-emerald-900/15 text-xs font-medium text-[#0f3d26]">
-          <?= htmlspecialchars($adminName) ?>
+          <?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?>
         </span>
         <a
           href="logout.php"
@@ -1792,7 +1792,7 @@ Maria Santos | Member | Female | 2001-09-20 | Purok - 3"
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = a.download = `brgysync-${slug}-${suffix}.csv`;
+        a.download = `brgysync-${slug}-${suffix}.csv`;
         a.click();
         URL.revokeObjectURL(url);
 
