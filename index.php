@@ -110,7 +110,93 @@ function navClass(bool $active): string {
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/brgysync-theme.css" />
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #e9f3ed;
+      color: #0f2419;
+    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .bs-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #dcebe2;
+      border-bottom: 1px solid rgba(15, 81, 50, 0.16);
+      overflow: hidden;
+    }
+    .bs-surface {
+      position: relative;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(15, 81, 50, 0.14);
+      box-shadow: 0 12px 28px -22px rgba(15, 36, 25, 0.35);
+    }
+    .bs-nav-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.42rem 0.9rem;
+      border-radius: 0.6rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .bs-nav-pill--idle {
+      background: rgba(255, 255, 255, 0.82);
+      color: #0f3d26;
+      border: 1px solid rgba(15, 81, 50, 0.16);
+    }
+    .bs-nav-pill--idle:hover { background: #ffffff; }
+    .bs-nav-pill--active {
+      background: #0f5132;
+      color: #ffffff;
+      border: 1px solid #0f5132;
+    }
+    .bs-input {
+      width: 100%;
+      border-radius: 0.65rem;
+      border: 1px solid #bfd4c7;
+      background: #f7fbf8;
+      color: #0f2419;
+      padding: 0.55rem 0.75rem;
+      outline: none;
+    }
+    .bs-input:focus {
+      background: #ffffff;
+      border-color: #0f5132;
+      box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.14);
+    }
+    .bs-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.65rem;
+      background: #0f5132;
+      color: #ffffff;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      border: 1px solid #0f5132;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .bs-btn-primary:hover { background: #0c4128; }
+    .bs-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.65rem;
+      background: #ffffff;
+      color: #0f3d26;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 0.55rem 0.95rem;
+      border: 1px solid #bfd4c7;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .bs-btn-secondary:hover { background: #edf6f0; }
     #searchDropdown, #previewFolderList, #exportPreviewList {
       -webkit-overflow-scrolling: touch;
     }
